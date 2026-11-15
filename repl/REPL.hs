@@ -1,4 +1,4 @@
-module REPL ( repl ) where
+module REPL ( repl, loop, iRepl ) where
 
 import           A
 import           Control.Monad.IO.Class           (liftIO)
@@ -23,12 +23,12 @@ import           System.Console.Haskeline         (InputT, Settings (historyFile
                                                    simpleCompletion)
 import           System.Directory                 (getHomeDirectory)
 import           System.Info                      (os)
-import           System.IO                        (Handle)
+import           System.IO                        (Handle, stdout)
 import           Ty
 import           Ty.D
 
-repl :: Handle -> [FilePath] -> IO ()
-repl h fps = runRepl fps (loop h)
+repl :: [FilePath] -> IO ()
+repl fps = runRepl fps (loop stdout)
 
 data X = X !AlexUserState (S Loc) (MC (TS Loc) Loc)
 
@@ -44,6 +44,12 @@ names = do
 ll=lift get;lg=lift.gets
 
 sRepl = runExceptT.flip runStateT (0,mempty,mempty,mempty)
+
+iRepl :: [FilePath] -> IO X
+iRepl fp =
+    sRepl (tMs ["."] fp) >>= \case
+        Left err -> error (show err)
+        Right (ctx,st) -> pure (X st [] (naïve ctx))
 
 runRepl :: [FilePath] -> Repl a -> IO a
 runRepl fp x = do
