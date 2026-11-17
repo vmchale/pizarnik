@@ -1,0 +1,23 @@
+@prelude/fn
+@lib/maybe
+@prelude/ord
+
+type Finger v a = { a v `leaf ⊕ Finger(v,a) Finger(v,a) v `branch };
+
+tag : Finger(v,a) -- v
+    := [ { `leaf⁻¹ nip & `branch⁻¹ nip nip } ]
+
+head : Finger(v,a) -- a
+     := [ { `leaf⁻¹ drop & `branch⁻¹ drop head drop } ]
+
+leaf : a -- Finger(Int,a)
+     := [ 1 `leaf ]
+
+branch : Finger(Int,a) Finger(Int,a) -- Finger(Int,a)
+       := [ dup2 [tag] dip tag + `branch ]
+
+at : Int Finger(Int,a) -- Maybe(a)
+   := [ { `leaf⁻¹ drop swap 0 = { True^ `just & False^ drop `nothing }
+        & `branch⁻¹ drop [dup tag] dip (1342) dup2 < { True^ _ (132) _ & False^ - (13) _ } at
+        }
+      ]
