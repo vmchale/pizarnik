@@ -1,6 +1,8 @@
 module G ( Sn, sn
          , setIx
          , gn, gp
+         , inv
+         , (@)
          ) where
 
 import qualified Data.Array     as A
@@ -36,6 +38,17 @@ gn (Sn n) = n `shiftR` 40
 
 (!) :: Sn -> Int -> Int
 (Sn x) ! i = (x .&. 0xf `shiftL` (i*4)) `shiftR` (i*4)
+
+en :: Int -> [(Int,Int)] -> Sn
+en n = Sn . foldl' (\acc (i,j) -> acc .|. j `shiftL` (i*4)) (n `shiftL` 40)
+
+inv :: Sn -> Sn
+inv g = en n [ (g ! i, i) | i <- [1..n] ] where n=gn g
+
+(@) :: Sn -> Sn -> Sn
+π₀ @ π₁ = en n [ (i, π₀ ?! (π₁ ?! i)) | i <- [1..n] ]
+  where n=max (gn π₀) (gn π₁)
+        π ?! i | i<=k = π ! i | otherwise = i where k=gn π
 
 gp :: Sn -> [a] -> [a]
 gp p xs = A.elems (A.array (1, gn p) (zip ((p!)<$>[1..]) xs))
