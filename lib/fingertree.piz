@@ -19,6 +19,6 @@ branch : Finger(Int,a) Finger(Int,a) -- Finger(Int,a)
 
 at : Int Finger(Int,a) -- Maybe(a)
    := [ { `leaf⁻¹ (132) drop 0 = { True⁻¹ `just & False⁻¹ drop `nothing }
-        & `branch⁻¹ nip2 [dup tag] dip (1342) dup2 < { True^ _ (132) _ & False^ - (13) _ } at
+        & `branch⁻¹ nip2 (12) dup tag (24) dup2 < { True^ _ (132) _ & False^ - (13) _ } at
         }
       ]

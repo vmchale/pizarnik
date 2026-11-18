@@ -27,6 +27,6 @@ replicate : a Int -- List(a)
 
 map : [a -- b] List(a) -- List(b)
     := [ { `nil^ drop `nil
-         & `cons^ [dup] dip2 (1432) [$] dip2 map (12) `cons
+         & `cons^ (132) [dup [$] dip] dip map (12) `cons
          }
        ]
