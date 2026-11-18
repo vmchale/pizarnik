@@ -3,7 +3,6 @@
 
 type Both a b = Either(a,b) ∪ { a b `both };
 
-# idk if this is useful (or-pattern demonstration binding variables)
 left : { a `left ⊕ a b `both } -- a
      := [ { `left⁻¹ & `both⁻¹ drop } ]
 

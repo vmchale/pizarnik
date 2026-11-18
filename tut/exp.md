@@ -14,7 +14,7 @@ Then we can define
 
 We can extend `mapLeft`, viz.
 
-```{.pizarnik include="../lib/both.piz" startLine=10 endLine=14}
+```{.pizarnik include="../lib/both.piz" startLine=9 endLine=13}
 ```
 
 `mapL` accepts a value of type `Either(a,b)` as argument:
@@ -39,7 +39,7 @@ aspects are first-class.
 
 To wit, we can define
 
-```{.pizarnik include="../lib/both.piz" startLine=7 endLine=8}
+```{.pizarnik include="../lib/both.piz" startLine=6 endLine=7}
 ```
 
 which can be thought of as an or-pattern binding a variable.
