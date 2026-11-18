@@ -10,7 +10,7 @@ import           Control.Monad.Trans.Class        (lift)
 import           Control.Monad.Trans.State.Strict (State, StateT (StateT), execStateT, get, modify, modifyM, put, runState, runStateT, state)
 import           D
 import           Data.Bifunctor                   (first, second)
-import           Data.Either                      (isLeft, partitionEithers)
+import           Data.Either                      (partitionEithers)
 import           Data.Foldable                    (traverse_)
 import           Data.Functor                     (($>))
 import qualified Data.IntMap                      as IM
@@ -89,7 +89,7 @@ type TM x = StateT (TSt x) (Either (TE x))
 type UM x = StateT Int (Either (TE x))
 
 liftTM :: TM a b -> UM a (b, Ext a)
-liftTM x = StateT $ \u -> do {(y, TSt u' c) <- runStateT x (TSt u (Ext IM.empty IM.empty (IM.fromDistinctAscList [(-2,0),(-1,0)]))); Right ((y,c),u')}
+liftTM x = StateT $ \u -> do {(y, TSt u' c) <- runStateT x (TSt u mempty); Right ((y,c),u')}
 
 type Bt a = IM.IntMap (T a)
 data Subst a = Subst { tvs :: Bt a, svs :: IM.IntMap (TSeq a) }
