@@ -48,9 +48,9 @@ pF = vsep.map (\(n,as) -> pretty n <> ":" <#> indent 2 (pTs as))
 run :: Cmd -> IO ()
 run (Fmt fp)   = do {contents <- BSL.readFile fp; renderIO stdout =<< fIO (fmt fp contents)}
 run (TC fp)    = do {res <- rRepl $ void $ tMs ["."] [fp]; fIO res}
-run (I fp)     = do {[(_,t)] <- fIO =<< (rRepl $ iC ["."] [fp]); rDoc (pF t)}
+run (I fp)     = do {[(_,t)] <- fIO =<< (rRepl $ iC ["."] [fp]); rDoc (pF t<>hardline)}
 run (An fp)    = adbg ["."] [fp]
-run (Repl fps) = repl stdout fps
+run (Repl fps) = repl fps
 
 fIO :: Pretty e => Either e a -> IO a
 fIO (Right x)  = pure x
