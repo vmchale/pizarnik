@@ -10,7 +10,7 @@ import           Control.Monad.Trans.Class        (lift)
 import           Control.Monad.Trans.State.Strict (State, StateT (StateT), execStateT, get, modify, modifyM, put, runState, runStateT, state)
 import           D
 import           Data.Bifunctor                   (first, second)
-import           Data.Either                      (partitionEithers)
+import           Data.Either                      (isLeft, partitionEithers)
 import           Data.Foldable                    (traverse_)
 import           Data.Functor                     (($>))
 import qualified Data.IntMap                      as IM
