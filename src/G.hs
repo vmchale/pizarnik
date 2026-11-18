@@ -1,6 +1,6 @@
 module G ( Sn, sn
          , setIx
-         , gn, gp
+         , gn, gp, gr
          , inv
          , (@)
          ) where
@@ -52,3 +52,6 @@ inv g = en n [ (g ! i, i) | i <- [1..n] ] where n=gn g
 
 gp :: Sn -> [a] -> [a]
 gp p xs = A.elems (A.array (1, gn p) (zip ((p!)<$>[1..]) xs))
+
+gr :: Sn -> [a] -> [a]
+gr p xs = [A.array (1, n) (zip ((p!)<$>[n,n-1..1]) xs) A.! i | i <- is] where n=gn p;is=[n,n-1..1]

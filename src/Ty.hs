@@ -706,12 +706,12 @@ ib l = B ([TP l Int, TP l Int] --: [TP l Int])
 rel l = B ([TP l Int, TP l Int] --: [ʙ l])
 
 ta :: Ext a -> Subst a -> A a -> UM a (A (TS a), Subst a)
-ta b s (Ca x as) = (\(t,a,s) -> (Ca t a,s))<$>tr b s (SL x (reverse as))
+ta b s (Ca x as) = (\(t,a,sϵ) -> (Ca t a,sϵ))<$>tsb b s (SL x (reverse as))
 ta _ s (L l lit@I{})   = pure (L ([] --: [TP l Int]) lit, s)
 ta _ s (L l lit@Str{}) = pure (L ([] --: [TP l StrT]) lit, s)
 ta _ s (L l (S p)) = do
     ns <- traverse (\_ -> ftv l "a") [1..gn p]
-    pure (L (ns --: reverse (p `gp` reverse ns)) (S p), s)
+    pure (L (ns --: gr p ns) (S p), s)
 ta b s (V _ n)         = do {ts <- lA (fns b) n; pure (V ts (n$>ts), s)}
 ta _ s (B l Un)        = do {n <- erv l "ρ"; pure (B ([n] --: []) Un, s)}
 ta _ s (B l Dup)       = do {n <- ftv l "a"; pure (B ([n] --: [n,n]) Dup, s)}
