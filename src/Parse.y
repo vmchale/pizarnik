@@ -144,6 +144,7 @@ A :: { A AlexPosn }
   | doll { B $1 Ap } | cat { B $1 A.Cat }
   | name { V (Nm.loc $1) $1 }
   | tag inv { Inv (Nm.loc $1) (C (Nm.loc $1) $1) }
+  | some(Cyc) inv { L (fst $ head $1) (S $ inv $ iperm (map snd $1)) }
   | tag { C (Nm.loc $1) $1 }
   | brackets(many(A)) { Q (fst $1) (SL (fst $1) (reverse (snd $1))) }
   | braces(sepBy(some(A),amp)) { Pat (fst $1) (SL (fst $1) (reverse (map (\as -> let as'=reverse as in SL (aL$head as') as') (snd $1)))) }
