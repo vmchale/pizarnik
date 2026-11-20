@@ -10,3 +10,6 @@ add : Nat Nat -- Nat
 
 mul : Nat Nat -- Nat
     := [ { `Z⁻¹ drop `Z & `S⁻¹ [dup] dip mul add } ]
+
+max : Nat Nat -- Nat
+    := [ { `Z^ & `S^ swap { `Z^ `S & `S^ max `S } } ]
