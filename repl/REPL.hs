@@ -60,9 +60,11 @@ runRepl fp x = do
             flip evalStateT (X st [] (naïve ctx)) $
                 runInputT (setComplete (c `fallbackCompletion` completeFilename) (defaultSettings { historyFile = Just h })) x
   where
-    c (":", "")    = pure (":", strC ["ty","st","i"])
+    c (":", "")    = pure (":", strC ["ty","st","i","e"])
     c ("i:", "")   = pure ("i:", strC [""])
     c (" i:", "")  = do {ns <- names; pure (" i:", strC ns)}
+    c ("e:", "")   = pure ("e:", strC [""])
+    c (" e:", "")  = do {ns <- names; pure (" e:", strC ns)}
     c ("t:", "")   = pure ("t:", strC ["y"])
     c ("yt:", "")  = pure ("yt:", strC [""])
     c (" yt:", "") = do {ns <- names; pure (" yt:", strC ns)}
