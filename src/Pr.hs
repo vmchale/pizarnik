@@ -1,10 +1,11 @@
 module Pr ( pBound, pB
           , (<##>), (<#>), (<.>)
           , sq, sqs
+          , i4
           ) where
 
 import qualified Data.IntMap   as IM
-import           Prettyprinter (Doc, Pretty (pretty), hardline, hsep, softline, vsep, (<+>))
+import           Prettyprinter (Doc, Pretty (pretty), hardline, hsep, indent, softline, vsep, (<+>))
 
 infixr 6 <#>
 infixr 6 <##>
@@ -23,3 +24,5 @@ pBound b = vsep (pB<$>IM.toList b)
 
 sqs x = "‘" <> hsep (pretty<$>x) <> "’"
 sq x = "‘" <> pretty x <> "’"
+
+i4=indent 4

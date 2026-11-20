@@ -24,7 +24,7 @@ import qualified Nm.Map                           as Nm
 import           Nm.Set                           ((∈))
 import qualified Nm.Set                           as NmSet
 import           Pr
-import           Prettyprinter                    (Pretty (pretty), hsep, indent, vsep, (<+>))
+import           Prettyprinter                    (Pretty (pretty), hsep, vsep, (<+>))
 import           Q
 import           Ty.A
 
@@ -740,7 +740,7 @@ instance PT (f a) => PT (Ψ f a) where
 instance (PT (f a), P0 (f a)) => Pretty (Ψ f a) where
     pretty=p.ppt where
       p (Lb ts) = p0 ts
-      p (Ψ as)  = vsep (map (\(nm, (tl, tr)) -> hsep (pretty nm : map p0 tl) <+> "--" <#> indent 4 (p tr)) (Nm.nmlist as))
+      p (Ψ as)  = vsep (map (\(nm, (tl, tr)) -> hsep (pretty nm : map p0 tl) <+> "--" <#> i4 (p tr)) (Nm.nmlist as))
 
 ψ :: Nt a -> Subst a -> a -> [TS a] -> UM a (TS a, Subst a)
 ψ c s l sigs = do q <- tab c sigs; tψ c s l q
