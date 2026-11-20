@@ -68,8 +68,8 @@ runRepl fp x = do
     c (" yt:", "") = do {ns <- names; pure (" yt:", strC ns)}
     c ("s:", "")   = pure ("s:", strC ["t"])
     c ("ts:", "")  = pure ("ts:", strC [""])
-    c ("", "")     = do {ns <- names; pure ("", strC ns)}
-    c (rp, "")     = do {ns <- names; pure (unwords ("" : tail (words rp)), strC (namePrefix ns rp))}
+    c ("", _)      = do {ns <- names; pure ("", strC ns)}
+    c (rp, _)      = do {ns <- names; pure (unwords ("" : tail (words rp)), strC (namePrefix ns rp))}
 
     -- :browse subcommand which displays types...
 
