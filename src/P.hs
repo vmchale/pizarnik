@@ -1,4 +1,4 @@
-module P ( Cs, fmt, rMs, tMs, rc, e1, rRepl, db, rh, rDoc, naïve, iC ) where
+module P ( Cs, fmt, rMs, tMs, dt, rc, e1, rRepl, db, rh, rDoc, naïve, iC ) where
 
 import           A
 import           Control.Monad                    (foldM)
@@ -57,6 +57,15 @@ e1 incls fp e = rRepl $ do
 naïve :: [Tree (MN Loc, M a (TS a), Cs a, Ar)] -> MC (TS a) a
 naïve c = (foldMap ((lm.snd4)@<>) c, foldMap (thd4@<>) c, IM.fromDistinctAscList [(-2,0),(-1,0)] <> foldMap (fth4@<>) c)
   where snd4 (_,y,_,_)=y; thd4 (_,_,z,_)=z; fth4 (_,_,_,w)=w
+
+dt :: Int -> MC (TS Loc) Loc -> S Loc -> ASeq Loc -> Either (E Loc) (DT Loc, Int)
+dt i c s at = flip runStateT i $ do
+    (t,a) <- mapStateT (first TyE) $ tAS e s at
+    case t of
+      (TS (_:_:_) _) -> throwError ES
+      _              -> pure $ τ c (aas a) s
+  where
+    e = let (b,cϵ,a)=c in Ext (fmap aLs b) cϵ a
 
 rc :: Int -> MC (TS Loc) Loc -> S Loc -> ASeq Loc -> Either (E Loc) (S Loc, Int)
 rc i c s at = flip runStateT i $ do

@@ -83,6 +83,7 @@ loop h = do
     inp <- getInputLine " "
     case words <$> inp of
         Just (":ty":e) -> printT h (unwords e) *> loop h
+        Just (":e":e)  -> tA h (unwords e) *> loop h
         Just (":i":e)  -> try h (unwords e) *> loop h
         Just [":alex"] -> (po h.pNs =<< lg (\(X (_,n,_,_) _ _) -> n)) *> loop h
         Just [":dump"] -> (liftIO . uncurry db =<< lg (\(X l _ m) -> (l,m))) *> loop h
@@ -113,6 +114,15 @@ printT h src = do
             case runStateT (tAS tyctx [] (na at)) i of
                 Right ((_, SL a _),_) -> pE h a
                 Left err              -> pE h err
+
+tA h src = do
+    (X l s c) <- ll
+    case pAtoms l (bytesl src) of
+        Left err -> pE h err
+        Right ((i,_,_,_),at) -> do
+            case dt i c s (na at) of
+                Right (s',_) -> po h (ped s')
+                Left err -> pE h err
 
 printA h src = do
     (X l s c) <- ll

@@ -1,21 +1,33 @@
-module S ( MC, F, S, lm, r, stack ) where
+module S ( MC, F, S, DT, lm, τ, r, stack, ped ) where
 
 import           A
 import           B
 import           D
-import           Data.Functor  (($>))
-import qualified Data.IntMap   as IM
-import           Data.List     (find)
+import           Data.Bifunctor (second)
+import           Data.Functor   (($>))
+import qualified Data.IntMap    as IM
+import           Data.List      (find)
 import           G
 import           Nm
-import qualified Nm.Map        as Nm
+import qualified Nm.Map         as Nm
 import           Pr
-import           Prettyprinter (Doc, pretty)
+import           Prettyprinter  (Doc, pretty,indent,vsep)
 
 type S a = [A (TS a)]
 
 type F a = IM.IntMap (ASeq a)
 type MC a b = (F a, Cs b, Ar)
+
+data E a = Ψ [E a] | A1 (A (TS a)) (S a)
+type DT a = [E a]
+
+τ :: MC (TS a) a -> [A (TS a)] -> S a -> DT a
+τ e as = snd.τs e as
+
+τs e as v = t v as
+  where t c [] = (c,[])
+        t c (V _ n:aa) = let a=lV e n in t c (aas a++aa)
+        t c (a:aa) = let (σ,η)=ti e a c in second (η:)$t σ aa
 
 r :: MC (TS a) a -> [A (TS a)] -> S a -> S a
 r e as v = s v as where s c [] = c; s c (a:aa) = s (ι e a c) aa
@@ -34,6 +46,18 @@ ib c rel (a0:a1:as) = let (i0,_)=i_ c a0;(i1,TS _ rs)=i_ c a1 in bt (tL$head rs)
     where bt l True  = ta l
           bt l False = fa l
 
+qt :: MC (TS a) a -> [ASeq (TS a)] -> S a -> (S a, [E a])
+qt c@(_,cϵ,_) aa (k:as) | t <- last (trights (aL k)), Just as₀ <- find (h t) (map aas aa) = τs c as₀ (k:as)
+  where
+    h t (a:_) | t' <- last (tlefts (aL a)), t ≺ t' = True
+              | otherwise = False
+
+    (TT _ tt₀) ≺ (TT _ tt₁) = tt₀==tt₁
+    (TT _ tt) ≺ (Σ _ σ)     = tt `Nm.member` σ
+    t₀ ≺ t₁ | Just (TC _ n, s) <- tun t₀, Right t₀' <- β cϵ n s = t₀' ≺ t₁
+    t₀ ≺ t₁ | Just (TC _ n, s) <- tun t₁, Right t₁' <- β cϵ n s = t₀ ≺ t₁'
+    _ ≺ _                   = False
+
 ψ :: MC (TS a) a -> [ASeq (TS a)] -> S a -> S a
 ψ c@(_,cϵ,_) aa (k:as) | t <- last (trights (aL k)), Just as₀ <- find (h t) (map aas aa) = r c as₀ (k:as)
   where
@@ -46,6 +70,9 @@ ib c rel (a0:a1:as) = let (i0,_)=i_ c a0;(i1,TS _ rs)=i_ c a1 in bt (tL$head rs)
     t₀ ≺ t₁ | Just (TC _ n, s) <- tun t₁, Right t₁' <- β cϵ n s = t₀ ≺ t₁'
     _ ≺ _                   = False
 
+ti :: MC (TS a) a -> A (TS a) -> S a -> (S a, E a)
+ti c (Pat _ (SL _ aa)) as = second Ψ $ qt c aa as
+ti c a as                 = let aa=ι c a as in (aa, A1 a aa)
 
 ι :: MC (TS a) a -> A (TS a) -> S a -> S a
 ι _ (B _ Dup) (a:as)       = a:a:as
@@ -74,6 +101,13 @@ ib c rel (a0:a1:as) = let (i0,_)=i_ c a0;(i1,TS _ rs)=i_ c a1 in bt (tL$head rs)
 
 lA (_,_,a) (Nm _ (U u) _) = im"arity not found" u a
 lV (c,_,_) n@(Nm _ (U u) _) = im ("variable " ++ show n ++ " not found.") u c
+
+ped :: [E a] -> Doc ann
+ped e = vsep (map pr e)
+  where
+    pr :: E a -> Doc ann
+    pr (A1 a σ) = indent 2 (pretty a) <#> stack σ
+    pr (Ψ η) = indent 2 (vsep (map pr η))
 
 stack :: S a -> Doc ann
 stack = p.reverse where
