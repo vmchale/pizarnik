@@ -83,7 +83,7 @@ iC incls fp = do
     (u,_,_,_) <- get
     let roots = [ (c `ul` n, mns `ul` n) | n <- i ]
         tr (m@(M is _), mn) = Node (mn, m) (tr.(\n -> let uϵ=mU n in (c `ul` uϵ, mns `ul` uϵ))<$>is)
-    lift $ except $ bimap TyE id (evalStateT (traverse (ti (mempty :: Ext Loc).tr) roots) u)
+    lift $ except $ first TyE (evalStateT (traverse (ti (mempty :: Ext Loc).tr) roots) u)
   where
     ul x (U i) = x IM.! i
 
