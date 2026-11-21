@@ -1,0 +1,4 @@
+0 "b" `name `var 0 "a" `name `var `ap 0 "a" `name `lam printAST
+0 "b" `name `var 0 "a" `name `var `ap 0 "a" `name `lam printDExpr
+`x `resVar `dfn printAbs
+`x `resVar `dfn printDExpr

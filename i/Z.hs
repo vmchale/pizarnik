@@ -11,11 +11,14 @@ import           Test.Tasty                       (defaultMain, testGroup)
 import           Test.Tasty.Golden                (goldenVsString)
 
 main = defaultMain $ testGroup "REPL"
-  [ gR ["examples/set.piz"] "i/ex/rot.piz" "i/o/rot.out"
-  , gR ["examples/systemT.piz"] "i/ex/s.piz" "i/o/s.out"
+  [ gR ["examples/set.piz"] "rot"
+  , gR ["examples/systemT.piz"] "s"
+  , gR ["examples/ast.piz"] "ast"
   ]
   where
-    gR src inp out = goldenVsString inp out (testRepl src inp)
+    gR src e = goldenVsString e ("i/o" </> e <.> "out") (testRepl src ("i/ex" </> e <.> "piz"))
+    x </> y = x ++ "/" ++ y
+    x <.> y = x ++ "." ++ y
 
 testRepl :: [FilePath] -> FilePath -> IO BSL.ByteString
 testRepl src fp = withSystemTempFile "REPL" $ \t h -> do

@@ -1,0 +1,14 @@
+"λa.(b)a"
+----
+"λa.(b)a"
+"λa.(b)a"
+----
+1:12: ‘{ (ρ₁ ⊃ {`resVar: (ρ₁ ⊃ {`x})}) `dfn
+       }’ is not an acceptable argument, expected ‘{ a a `ap ⊕ a { Int Str `name
+                                                                 } `lam
+                                                   ⊕ {Int Str `name} `var
+                                                   }’
+"λa.(b)a"
+"λa.(b)a"
+"[x]"
+----
