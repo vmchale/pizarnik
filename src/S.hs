@@ -21,13 +21,15 @@ type MC a b = (F a, Cs b, Ar)
 data E a = Ψ [E a] | A1 (A (TS a)) (S a)
 type DT a = [E a]
 
+type R a b = MC (TS a) a -> [A (TS a)] -> S a -> b
+
 τ :: MC (TS a) a -> [A (TS a)] -> S a -> DT a
 τ e as = snd.τs e as
 
-τs e as v = t v as
-  where t c [] = (c,[])
-        t c (V _ n:aa) = let a=lV e n in t c (aas a++aa)
-        t c (a:aa) = let (σ,η)=ti e a c in second (η:)$t σ aa
+τs e as v = t v as where
+    t c [] = (c,[])
+    t c (V _ n:aa) = let a=lV e n in t c (aas a++aa)
+    t c (a:aa) = let (σ,η)=ti e a c in second (η:)$t σ aa
 
 r :: MC (TS a) a -> [A (TS a)] -> S a -> S a
 r e as v = s v as where s c [] = c; s c (a:aa) = s (ι e a c) aa
@@ -46,8 +48,8 @@ ib c rel (a0:a1:as) = let (i0,_)=i_ c a0;(i1,TS _ rs)=i_ c a1 in bt (tL$head rs)
     where bt l True  = ta l
           bt l False = fa l
 
-qt :: MC (TS a) a -> [ASeq (TS a)] -> S a -> (S a, [E a])
-qt c@(_,cϵ,_) aa (k:as) | t <- last (trights (aL k)), Just as₀ <- find (h t) (map aas aa) = τs c as₀ (k:as)
+ψ :: R a b -> MC (TS a) a -> [ASeq (TS a)] -> S a -> b
+ψ κ c@(_,cϵ,_) aa (k:as) | t <- last (trights (aL k)), Just as₀ <- find (h t) (map aas aa) = κ c as₀ (k:as)
   where
     h t (a:_) | t' <- last (tlefts (aL a)), t ≺ t' = True
               | otherwise = False
@@ -58,20 +60,9 @@ qt c@(_,cϵ,_) aa (k:as) | t <- last (trights (aL k)), Just as₀ <- find (h t) 
     t₀ ≺ t₁ | Just (TC _ n, s) <- tun t₁, Right t₁' <- β cϵ n s = t₀ ≺ t₁'
     _ ≺ _                   = False
 
-ψ :: MC (TS a) a -> [ASeq (TS a)] -> S a -> S a
-ψ c@(_,cϵ,_) aa (k:as) | t <- last (trights (aL k)), Just as₀ <- find (h t) (map aas aa) = r c as₀ (k:as)
-  where
-    h t (a:_) | t' <- last (tlefts (aL a)), t ≺ t' = True
-              | otherwise = False
-
-    (TT _ tt₀) ≺ (TT _ tt₁) = tt₀==tt₁
-    (TT _ tt) ≺ (Σ _ σ)     = tt `Nm.member` σ
-    t₀ ≺ t₁ | Just (TC _ n, s) <- tun t₀, Right t₀' <- β cϵ n s = t₀' ≺ t₁
-    t₀ ≺ t₁ | Just (TC _ n, s) <- tun t₁, Right t₁' <- β cϵ n s = t₀ ≺ t₁'
-    _ ≺ _                   = False
 
 ti :: MC (TS a) a -> A (TS a) -> S a -> (S a, E a)
-ti c (Pat _ (SL _ aa)) as = second Ψ $ qt c aa as
+ti c (Pat _ (SL _ aa)) as = second Ψ $ ψ τs c aa as
 ti c a as                 = let aa=ι c a as in (aa, A1 a aa)
 
 ι :: MC (TS a) a -> A (TS a) -> S a -> S a
@@ -93,7 +84,7 @@ ti c a as                 = let aa=ι c a as in (aa, A1 a aa)
 ι _ a@Q{} as               = a:as
 -- FIXME: type catenation? FIXME don't pinch off if there aren't enough...
 ι c a@(C (TS _ tr) tt) as  = let n=lA c tt; (x,a_)=splitAt n as; (ᴀ:_)=tr in if n==0 then a:as else let in Ca (TS [ᴀ] tr) (a:x):a_
-ι c (Pat _ (SL _ aa)) as   = ψ c aa as -- FIXME: this pinches off stack variables...
+ι c (Pat _ (SL _ aa)) as   = ψ r c aa as -- FIXME: this pinches off stack variables...
 ι c (V _ n) as             = let a = lV c n in r c (aas a) as
 ι _ (Inv _ (C _ tt₀)) (Ca _ (C _ tt₁:cs):as) | tt₀==tt₁ = cs++as
 ι _ (Inv _ (C _ tt₀)) (C _ tt₁:as) | tt₀==tt₁ = as
