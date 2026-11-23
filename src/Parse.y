@@ -185,16 +185,15 @@ locArms = Nm.loc . fst . head
 mkΣ = Nm.fromList
 
 iperm :: [[Int]] -> Sn
-iperm cs =
-    let xn=sn (maximum (concat cs))
-    in z xn cs
+iperm = z
   where
-    zy n@(i:_) = g n where
+    zn is = sn (maximum is)
+    zy n@(i:_) = g n (zn n) where
         g :: [Int] -> Sn -> Sn
         g [j] = setIx j i
         g (k:js@(j:_)) = g js.setIx k j
 
-    z s (c:cs) = z (zy c s) cs; z s [] = s
+    z [c] = zy c; z (c:cs) = zy c @ z cs
 
 roll :: T a -> [T a] -> T a
 roll t []      = t
