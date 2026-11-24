@@ -36,7 +36,7 @@ head : NE(a) -- a
 
 foldr : [ a b -- b ] b List(a) -- b
       := [ { `nil⁻¹ nip
-           & `cons⁻¹ [dup] dip3 (152)(23) [$] dip2 (23) foldr } ]
+           & `cons⁻¹ [dup] dip3 (254) [$] dip2 foldr } ]
 ```
 
 The same `foldr` works on nonempty lists and lists while `head` only works on nonempty lists. Had we written `head : List(a) -- a`:
