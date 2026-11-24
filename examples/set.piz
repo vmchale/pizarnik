@@ -15,7 +15,7 @@ delete : Int Set(Int) -- Set(Int)
 
 merge : Set(Int) Set(Int) -- Set(Int)
       := [ { `nil^
-           & `branch^ (4123) { `nil^
+           & `branch^ (1234) { `nil^
                              & `branch^ (5213) dup2 cmpInt
                                   { `eq^ drop (132) merge [merge] dip2
                                   & `gt^ (14) [`branch merge] dip2
@@ -28,7 +28,7 @@ merge : Set(Int) Set(Int) -- Set(Int)
 insert : Int Set(Int) -- Set(Int)
        := [ { `nil^ [`nil] dip `nil `branch
             & `branch^ (14) dup2 cmpInt
-                { `eq^ (342) drop
+                { `eq^ (234) drop
                 & `gt^ (123) insert (13)
                 & `lt^ (124) insert (23)
                 } `branch
