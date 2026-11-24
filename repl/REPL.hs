@@ -88,54 +88,50 @@ loop h = do
         Just (":e":e)  -> tA h (unwords e) *> loop h
         Just (":i":e)  -> try h (unwords e) *> loop h
         Just [":alex"] -> (po h.pNs =<< lg (\(X (_,n,_,_) _ _) -> n)) *> loop h
-        Just [":dump"] -> (liftIO . uncurry db =<< lg (\(X l _ m) -> (l,m))) *> loop h
+        Just [":dump"] -> (liftIO.uncurry db =<< lg (\(X l _ m) -> (l,m))) *> loop h
         Just [":st"]   -> do {(X _ s _) <- ll; dbg h s; loop h}
         Just e         -> printA h (unwords e) *> loop h
         Nothing        -> pure ()
 
 na = faseq no
 
-try :: Handle -> String -> Repl ()
-try h src = do
+tyRepl h src w = do
     (X l _ (b,c,ar)) <- ll
     case pAtoms l (bytesl src) of
+        Right ((i,_,_,_),at) -> w (Ext (aLs<$>b) c ar) i at
         Left err -> pE h err
-        Right ((i,_,_,_),at) ->
-            let tyctx=Ext (aLs<$>b) c ar
-                (steps,_)=runState (tdbg tyctx (na at)) i
-            in po h$pTs steps
+
+stRepl h src w = do
+    (X l s c) <- ll
+    case pAtoms l (bytesl src) of
+        Left err -> pE h err
+        Right e -> w c s e
+
+try, tA, printA, printT :: Handle -> String -> Repl ()
+printT h src =
+    tyRepl h src $ \tyctx i at ->
+        case runStateT (tAS tyctx [] (na at)) i of
+            Right ((_, SL a _),_) -> pE h a
+            Left err              -> pE h err
+
+printA h src =
+    stRepl h src $ \c s ((i,ii,ti,m),at) ->
+        case rc i c s (na at) of
+            Right (s',i') -> do
+                lift $ put (X (i',ii,ti,m) s' c)
+                stackpp h s'
+            Left err -> pE h err
+
+try h src =
+    tyRepl h src $ \tyctx i at ->
+        let (steps,_)=runState (tdbg tyctx (na at)) i
+        in po h$pTs steps
 -- https://www.compart.com/en/unicode/block/U+2500
 
-printA, printT :: Handle -> String -> Repl ()
-printT h src = do
-    (X l _ (b,c,ar)) <- ll
-    case pAtoms l (bytesl src) of
+tA h src = stRepl h src $ \c s ((i,_,_,_),at) -> do
+    case dt i c s (na at) of
+        Right (s',_) -> po h (ped s')
         Left err -> pE h err
-        Right ((i,_,_,_),at) -> do
-            let tyctx = Ext (aLs<$>b) c ar
-            case runStateT (tAS tyctx [] (na at)) i of
-                Right ((_, SL a _),_) -> pE h a
-                Left err              -> pE h err
-
-tA h src = do
-    (X l s c) <- ll
-    case pAtoms l (bytesl src) of
-        Left err -> pE h err
-        Right ((i,_,_,_),at) -> do
-            case dt i c s (na at) of
-                Right (s',_) -> po h (ped s')
-                Left err -> pE h err
-
-printA h src = do
-    (X l s c) <- ll
-    case pAtoms l (bytesl src) of
-        Left err -> pE h err
-        Right ((i,ii,ti,m),at) -> do
-            case rc i c s (na at) of
-                Right (s',i') -> do
-                    lift $ put (X (i',ii,ti,m) s' c)
-                    stackpp h s'
-                Left err -> pE h err
 
 dbg h = po h.d.reverse where
     d = vsep.map (\a -> pretty a <+> ":" <+> pretty (aL a))
