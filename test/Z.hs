@@ -47,6 +47,7 @@ main = defaultMain $
             : tE "test/data/badDna.piz" "test/data/badDna.piz:6:9: {`c ⊕ `g ⊕ `t} ⊀ {`a ⊕ `c ⊕ `t}"
             : map tF [ "lib/list.piz"
                      , "lib/either.piz"
+                     , "lib/shuffle.piz"
                      , "lib/both.piz"
                      , "lib/tree.piz"
                      , "examples/ast.piz"
