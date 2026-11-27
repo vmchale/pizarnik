@@ -6,13 +6,11 @@ import           Data.Functor              (void)
 import           Dbg
 import           Options.Applicative       (HasCompleter, Mod, Parser, ParserInfo, argument, bashCompleter, command, completer, execParser, fullDesc, header, help, helper,
                                             hsubparser, info, metavar, progDesc, str)
-import           Pr
-import           Prettyprinter             (Pretty (pretty), defaultLayoutOptions, hardline, indent, layoutPretty, vsep)
+import           Prettyprinter             (Pretty (pretty), defaultLayoutOptions, hardline, layoutPretty)
 import           Prettyprinter.Render.Text (renderIO)
 import           REPL
 import           System.Exit               (exitFailure)
 import           System.IO                 (stderr, stdout)
-import           Ty.D
 
 data Cmd = TC !FilePath | An !FilePath | Fmt !FilePath | Repl [FilePath] | I !FilePath
 
@@ -43,12 +41,10 @@ wrapper = info (helper <*> cmd)
 
 main = run =<< execParser wrapper
 
-pF = vsep.map (\(n,as) -> pretty n <> ":" <#> indent 2 (pTs as))
-
 run :: Cmd -> IO ()
 run (Fmt fp)   = do {contents <- BSL.readFile fp; renderIO stdout =<< fIO (fmt fp contents)}
 run (TC fp)    = do {res <- rRepl $ void $ tMs ["."] [fp]; fIO res}
-run (I fp)     = do {[(_,t)] <- fIO =<< rRepl (iC ["."] [fp]); rDoc (pF t<>hardline)}
+run (I fp)     = idbg ["."] fp
 run (An fp)    = adbg ["."] [fp]
 run (Repl fps) = repl fps
 

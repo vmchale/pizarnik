@@ -1,9 +1,12 @@
-module Ty.D ( pTs ) where
+module Ty.D ( pF, pTs ) where
 
 import           Loc
 import           Pr
-import           Prettyprinter (Doc, Pretty (pretty), flatAlt, group, hardline, hsep, vsep, (<+>))
+import           Prettyprinter (Doc, Pretty (pretty), flatAlt, group, hardline, hsep, indent, vsep, (<+>))
 import           Ty
+
+pF :: Pretty n => [(n, [TN (AP Loc)])] -> Doc x
+pF = vsep.map (\(n,as) -> pretty n <> ":" <#> indent 2 (pTs as))
 
 pTs :: [TN (AP Loc)] -> Doc x
 pTs = vsep.pT []
