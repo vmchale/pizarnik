@@ -1,36 +1,8 @@
-# from kempe, via mirth
-id : a -- a
-   := [ ]
-
 swap : a b -- b a
      := [ (12) ]
 
 drop : a --
      := [ _ ]
-
-trip : a -- a a a
-     := [ dup dup ]
-
-# swapd in factor
-rotr : a b c -- c a b
-     := [ swap [ swap ] dip ]
-
-rotl : a b c -- c b a
-     := [ rotr swap ]
-
-# https://docs.factorcode.org/content/word-rot%2Ckernel.html
-rot : a b c -- b c a
-    := [ [swap] dip swap ]
-
-# from https://docs.factorcode.org/content/word-pick%2Ckernel.html
-pick : a b c -- a b c a
-     := [ [[dup] dip] dip rot ]
-
-over : a b -- a b a
-     := [ [dup] dip swap ]
-
-tuck : a b -- b a b
-     := [ dup [swap] dip ]
 
 nip : a b -- b
     := [ [drop] dip ]
@@ -39,24 +11,13 @@ nip2 : a b c -- b c
      := [ [[_] dip] dip ]
 
 dup2 : a b -- a b a b
-     := [ over over ]
-
-dup3 : a b c -- a b c a b c
-     := [ [dup2] dip dup [rotr] dip ]
+     := [ [dup] dip dup (23) ]
 
 drop2 : a b --
       := [ drop drop ]
 
 drop3 : a b c --
       := [ drop drop drop ]
-
-# https://github.com/mirth-lang/mirth/blob/main/lib/std/prelude.mth
-# http://tunes.org/~iepos/joy.html#dipn
-sip : 'A x ['A x -- 'B] -- 'B x
-    := [ [dup] dip swap [$] dip ]
-
-sip2 : 'A x y ['A x y -- 'B] -- 'B x y
-     := [ [dup2] dip rotr [$] dip2 ]
 
 dip2 : 'A a b ['A -- 'B] -- 'B a b
      := [ swap [dip] dip ]
@@ -66,6 +27,3 @@ dip3 : 'A a b c ['A -- 'B] -- 'B a b c
 
 dip4 : 'A a b c d ['A -- 'B] -- 'B a b c d
      := [ swap [dip3] dip ]
-
-both : [a -- b] a a -- b b
-     := [ [dup] dip2 (24) [$] dip2 rotl [$] dip swap ]
