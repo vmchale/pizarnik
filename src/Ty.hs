@@ -622,29 +622,19 @@ type AP a = (A a, Either (TE a) (TS a))
 tdbg :: Ext a -> ASeq a -> State Int [TN (AP a)]
 tdbg b = tlc b []
 
--- e.g.
--- `branch^
--- 'A -- 'A Map(k, a) a k Map(k, a) Int,
--- nip nip nip nip
---
--- `branch^
--- and
--- 'A -- 'A Map(k, a) a k Map(k, a) Int, (i.e. what is initially present on the LEFT for `branch^)
--- are what we want
--- re-mould into
--- `branch^ : 'A Map(k, a) a k Map(k, a) Int `branch -- 'A Map(k, a) a k Map(k, a) Int
-
 pickL :: Nt a -> TS a -> [ASeq a] -> UM a [(A a, TS a, [A a])]
 pickL c (TS l r) as = do
     ctx <- fmap (TS l.reverse) <$> simp vr
     let aCtx (SL _ (Inv _ (C _ tt):as)) | (a,t) <- inCtx tt ctx = (a,t,as)
-    -- FIXME for or-patterns this would need to re-fuse arms...
+    -- FIXME or-patterns...
     pure (map aCtx as)
   where vr = reverse r
         simp (t:ts) | Just{} <- tun t = do t' <- lΒ (tβ c) t; simp (t':ts)
-        simp (TT _ tt:ts') = pure (Nm.singleton tt ts')
-        simp (Σ _ as:ts') = pure (fmap ((++ts').reverse) as)
-        simp ts@(TV{}:_) = throwError (PM ts)
+        simp (UU x t:ts) = do t' <- uU (tβ c) x t; simp (t':ts)
+        simp (TT _ tt:ts) = pure (Nm.singleton tt ts)
+        simp (Σ _ σ:ts) = pure (fmap ((++ts).reverse) σ)
+        simp ts@((TV{};QT{};TP{}):_) = throwError (PM ts)
+        simp (SV{}:_) = ie
 
         inCtx nm c | Just (TS lϵ rϵ) <- Nm.lookup nm c = let x=Nm.loc nm;tt=TT x nm in (Inv x (C x nm), TS (rϵ++[tt]) rϵ)
 
