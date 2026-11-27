@@ -588,8 +588,9 @@ tD1 c (F _ n ts as) = do
 
 iD :: Ext a -> M a a -> UM a [(Nm a, [TN (AP a)])]
 iD b (M _ ds) = do (_,c) <- liftTM (traverse_ tD0 ds); e (catMaybes<$>traverse (i (c<>b)) ds) where
-  i _ TD{}         = pure Nothing
-  i c (F _ n _ as) = j <$> tdbg c as <*> pure n
+  i _ TD{}                = pure Nothing
+  i c (F _ n (TS l _) as) = j <$> tlc c l as <*> pure n
+  -- i c (F _ n (TS l _) as) = Just.(n,) <$> tlc c l as
 
   e :: State Int x -> UM a x
   e x = StateT (Right . runState x)
@@ -614,14 +615,44 @@ sseq b l s as = do {ᴀ <- fsv l "A"; γ s ([ᴀ] --: [ᴀ]) as}
     γ sϵ tl (a:aa) = do {(t',s') <- cat b sϵ tl (aL a); γ s' t' aa}
 
 data TN a = TN { can :: a } | TArm { can :: a, ρs :: [[TN a]] }
-          | TQ { can :: a, qs :: [TN a] }
+          | TQ { can :: a, qs :: [TN a] } deriving Functor
 
 type AP a = (A a, Either (TE a) (TS a))
 
 tdbg :: Ext a -> ASeq a -> State Int [TN (AP a)]
-tdbg b = fmap fst.d mempty
+tdbg b = tlc b []
+
+-- e.g.
+-- `branch^
+-- 'A -- 'A Map(k, a) a k Map(k, a) Int,
+-- nip nip nip nip
+--
+-- `branch^
+-- and
+-- 'A -- 'A Map(k, a) a k Map(k, a) Int, (i.e. what is initially present on the LEFT for `branch^)
+-- are what we want
+-- re-mould into
+-- `branch^ : 'A Map(k, a) a k Map(k, a) Int `branch -- 'A Map(k, a) a k Map(k, a) Int
+
+pickL :: Nt a -> TS a -> [ASeq a] -> UM a [(A a, TS a, [A a])]
+pickL c (TS l r) as = do
+    ctx <- fmap (TS l.reverse) <$> simp vr
+    let aCtx (SL _ (Inv _ (C _ tt):as)) | (a,t) <- inCtx tt ctx = (a,t,as)
+    -- FIXME for or-patterns this would need to re-fuse arms...
+    pure (map aCtx as)
+  where vr = reverse r
+        simp (t:ts) | Just{} <- tun t = do t' <- lΒ (tβ c) t; simp (t':ts)
+        simp (TT _ tt:ts') = pure (Nm.singleton tt ts')
+        simp (Σ _ as:ts') = pure (fmap ((++ts').reverse) as)
+        simp ts@(TV{}:_) = throwError (PM ts)
+
+        inCtx nm c | Just (TS lϵ rϵ) <- Nm.lookup nm c = let x=Nm.loc nm;tt=TT x nm in (Inv x (C x nm), TS (rϵ++[tt]) rϵ)
+
+tlc :: Ext a -> [T a] -> ASeq a -> State Int [TN (AP a)]
+tlc b tl = fmap fst.d tl mempty
   where
-    d s (SL l as) = do ᴀ <- fsv l "A"; iγ s ([ᴀ] --: [ᴀ]) [] as
+    d t s (SL l as) = do ᴀ <- fsv l "A"; iγ s ([ᴀ] --: (ᴀ:t)) [] as
+    dr s a t as = iγ s t [TN (a,Right t)] as
 
     iγ sϵ _ τ [] = pure (τ,sϵ)
     iγ sϵ t τ (a@(Q l (SL _ aq)):aa) = do
@@ -636,7 +667,10 @@ tdbg b = fmap fst.d mempty
                     Left e        -> pure (τ++v₀++[TN (a, Left e)], s₀)
                     Right (t₁,s₁) -> iγ s₁ t₁ (τ++[TQ (a, Right (s₁@*t₁)) v₀]) aa
     iγ sϵ t τ (a@(Pat l (SL _ pa)):aa) = do
-        (p, s₀) <- mS d sϵ pa
+        tp <- eu (pickL (π b) t pa)
+        (p, s₀) <- case tp of
+            Right c -> mS (uncurry3.dr) sϵ c
+            -- Left{} -> mS (d []) sϵ pa
         case partitionEithers (map (snd.can.last) p) of
             ([], sigs) -> do
                 v <- eu$ψ (π b) s₀ l sigs
@@ -647,7 +681,7 @@ tdbg b = fmap fst.d mempty
                         case v₁ of
                             Left e        -> pure (τ++[TArm (a, Right (s₁@*t₁)) p, TN (a, Left e)], s₁)
                             Right (t₂,s₂) -> iγ s₂ t₂ (τ++[TArm (a, Right (s₁@*t₁)) p, TN (a, Right (s₂@*t₂))]) aa
-            (es@(e:_), _) -> pure (τ++[TN (a, Left eϵ) | eϵ <- es]++[TArm (a, Left e) p], s₀)
+            (e:_, _) -> pure (τ++[TArm (a, Left e) p], s₀)
     iγ sϵ t τ (a:aa) = do
         v <- eu$tae b sϵ a
         case v of
@@ -661,8 +695,10 @@ tdbg b = fmap fst.d mempty
     eu :: UM a x -> State Int (Either (TE a) x)
     eu x = state (\i -> let v = runStateT x i in case v of Right (y,j) -> (Right y,j); Left e -> (Left e,i))
 
-tr :: Ext a -> Subst a -> ASeq a -> UM a (TS a, [A (TS a)], Subst a)
-tr b s (SL l as) = do {ᴀ <- fsv l "A"; (SL t x, s') <- tγ s (SL ([ᴀ] --: [ᴀ]) []) as; pure (t,x,s')}
+    uncurry3 f ~(x,y,z) = f x y z
+
+tsb :: Ext a -> Subst a -> ASeq a -> UM a (TS a, [A (TS a)], Subst a)
+tsb b s (SL l as) = do {ᴀ <- fsv l "A"; (SL t x, s') <- tγ s (SL ([ᴀ] --: [ᴀ]) []) as; pure (t,x,s')}
   where
     tγ sϵ c []              = pure (c, sϵ)
     tγ sϵ (SL t al) (a:aa) = do
@@ -671,7 +707,7 @@ tr b s (SL l as) = do {ᴀ <- fsv l "A"; (SL t x, s') <- tγ s (SL ([ᴀ] --: [�
         tγ s1 (SL t' (a':al)) aa
 
 tseq :: Ext a -> Subst a -> ASeq a -> UM a (ASeq (TS a), Subst a)
-tseq b s ts = do (t,x,s') <- tr b s ts; pure (SL t (reverse x), s')
+tseq b s ts = do (t,x,s') <- tsb b s ts; pure (SL t (reverse x), s')
 
 (/|) :: [a] -> Int -> ([a], [a])
 xs /| n | nl <- length xs = splitAt (nl-n) xs
@@ -753,7 +789,7 @@ tab c = (Ψ<$>) . graft <=< traverse tst
         when (length ts<n) $ throwError (error"nyi")
         let (a,r) = splitAt n ts
         l <- viewL r
-        pure (Ψ (Nm.singleton tt (a, l)))
+        pure (Ψ (Nm.singleton tt (reverse a, l)))
     viewL (Σ _ σ:ts)   = do
         l <- viewL ts
         pure (Ψ ((,l) <$> σ))
