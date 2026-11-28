@@ -99,13 +99,13 @@ tyRepl h src w = do
     (X l _ (b,c,ar)) <- ll
     case pAtoms l (bytesl src) of
         Right ((i,_,_,_),at) -> w (Ext (aLs<$>b) c ar) i at
-        Left err -> pE h err
+        Left err             -> pE h err
 
 stRepl h src w = do
     (X l s c) <- ll
     case pAtoms l (bytesl src) of
         Left err -> pE h err
-        Right e -> w c s e
+        Right e  -> w c s e
 
 try, tA, printA, printT :: Handle -> String -> Repl ()
 printT h src =
@@ -131,7 +131,7 @@ try h src =
 tA h src = stRepl h src $ \c s ((i,_,_,_),at) -> do
     case dt i c s (na at) of
         Right (s',_) -> po h (ped s')
-        Left err -> pE h err
+        Left err     -> pE h err
 
 dbg h = po h.d.reverse where
     d = vsep.map (\a -> pretty a <+> ":" <+> pretty (aL a))
