@@ -10,7 +10,7 @@ import           Control.Monad.Trans.Class        (lift)
 import           Control.Monad.Trans.State.Strict (State, StateT (StateT), execStateT, get, modify, modifyM, put, runState, runStateT, state)
 import           D
 import           Data.Bifunctor                   (first, second)
-import           Data.Either                      (isLeft, partitionEithers)
+import           Data.Either                      (partitionEithers)
 import           Data.Foldable                    (traverse_)
 import           Data.Functor                     (($>))
 import qualified Data.IntMap                      as IM
@@ -251,7 +251,7 @@ su _ s t0@(TP _ l0) t1@(TP _ l1) | l0==l1 = pure (t0, s)
                                  | otherwise = cf t0 t1
 su c s t0@(Σ x a0) t1@(Σ _ a1) | a0 ⊂ a1 = do {(ς,s') <- sσ c s x a0 a1; pure (Σ x ς, s')}
                                | otherwise = cf t0 t1
-                              -- TODO: should we check TT has arity 0?
+                               -- TODO: should we check TT has arity 0?
 su _ _ t0@(TT _ n) t1@(Σ _ σ) | Just [] <- σ!?n = pure (t0, mempty)
                               | otherwise = cf t0 t1
 su _ _ t0@(Σ _ σ) t1@(TT _ n) | [(n₀,[])] <- Nm.toList undefined σ, n==n₀ = pure (t0, mempty)
@@ -278,9 +278,17 @@ type UC v a = Nt a -> Subst a -> v -> v -> UM a (v, Subst a)
 si :: Nm a -> TSeq a -> UM a (Subst a -> Subst a)
 si n₀ [SV _ n₁] | n₀==n₁ = pure id
 -- if we have A, B [B c -- A b] (say) then say A=0
--- si n₀ t@(SV _ n₁:_) | n₀ ∈ so@<>t = if n₀==n₁ then throwError (Os n₀ t) else pure (iSV n₀ [])
+si n₀ t@(SV _ n₁:_) | n₀ ∈ so@<>t = if n₀==n₁ then throwError (Os n₀ t) else pure (iSV n₁ [])
 -- TODO: prove/investigate stuff related to occurs check/stack variables
 si n t = pure (iSV n t)
+
+
+-- this is wrong for su b/c it handles stack variables the same on left vs. right
+-- but for universal variables we have su `t a = { ρ ⊃ `t }
+--
+-- we want
+-- sus B (A `t) to yield
+-- B <- A (ρ ⊃ `t)
 
 sv :: UC (T a) a -> UC (TSeq a) a
 sv _ _ s [] [] = pure ([], s)
@@ -466,34 +474,53 @@ mσ u c σ0 σ1 =
   where
     g t0 t1 = do {s <- get; s' <- lift (mc u c s t0 t1); put s'}
 
-{-# SCC μ #-}
-μ :: Nt a
-  -> T a -- ^ inferred
-  -> T a -- ^ sig
-  -> UM a (Subst a)
-μ _ (TV _ n0) (TV _ n1) | n0==n1 = pure mempty
-μ _ t0@(TV _ n) t1 = c1 n t1 t0
-μ _ t0@(Ρ _ n σ) t1 | Nm.null σ = c1 n t1 t0
-μ _ t0@(Ρ _ n σ) t1@(TT _ tt) | [(tt₀,[])] <- Nm.toList undefined σ, tt==tt₀ = pure$sTV n t1
-                              | otherwise = mf t0 t1
-μ _ t0 t1@TV{} = throwError$MF t0 t1
-μ c (Σ _ σ0) (Σ _ σ1) = mσ μ c σ0 σ1
-μ c (Ρ _ _ σ0) (Σ _ σ1) = mσ μ c σ0 σ1 -- find universality but do not substitute so we can check case coverage later TODO: substitute later for sake of clearer annotations
+μn :: (Nt a -> T a -> T a -> UM a (Subst a))
+   -> Nt a
+   -> T a -- ^ inferred
+   -> T a -- ^ sig
+   -> UM a (Subst a)
+μn μ c t0 t1@TV{} = μ c t0 t1
+μn μ c t0@Σ{} t1@Σ{} = μ c t0 t1
+μn μ c t0@Ρ{} t1@Σ{} = μ c t0 t1
+μn _ _ t0@(Ρ _ n σ) t1 | Nm.null σ = c1 n t1 t0
 -- TODO: this proceeds the same as [ref:expand] in expanding constants...
-μ c t0 t1 | Just (TC _ n0, a0) <- tun t0, Just (TC _ n1, a1) <- tun t1, n0==n1 = ms μ c mempty a0 a1
-μ c (TC _ n) t1 = do {t0 <- lC (tβ c) n; μ c t0 t1}
-μ c t0 (TC _ n) = do {t1 <- lC (tβ c) n; μ c t0 t1}
-μ c t0 t1 | Just{} <- tun t0 = do {t0' <- lΒ (tβ c) t0; μ c t0' t1}
-μ c t0 t1 | Just{} <- tun t1 = do {t1' <- lΒ (tβ c) t1; μ c t0 t1'}
-μ c (UU x ts) t1 = do {t0 <- uU (tβ c) x ts; μ c t0 t1}
-μ c t0 (UU x ts) = do {t1 <- uU (tβ c) x ts; μ c t0 t1}
-μ _ t0@(TP _ p₀) t1@(TP _ p₁) | p₀==p₁ = pure mempty | otherwise = mf t0 t1
-μ c (QT _ ts0) (QT _ ts1) = μs c mempty ts0 ts1
-μ _ (TT _ n0) (TT _ n1) | n0==n1 = pure mempty
-μ _ t0@(Σ _ σ) t1@(TT _ n) | [(n₀,[])] <- Nm.toList undefined σ, n==n₀ = pure mempty
-                           | otherwise = mf t0 t1
-μ _ t0 t1@(TP{};QT{};Σ{};TT{}) = mf t0 t1
-μ _ SV{} _ = ie; μ _ _ SV{} = ie
+μn μ c t0 t1 | Just (TC _ n0, a0) <- tun t0, Just (TC _ n1, a1) <- tun t1, n0==n1 = ms (μn μ) c mempty a0 a1
+μn μ c (TC _ n) t1 = do {t0 <- lC (tβ c) n; μn μ c t0 t1}
+μn μ c t0 (TC _ n) = do {t1 <- lC (tβ c) n; μn μ c t0 t1}
+μn μ c t0 t1 | Just{} <- tun t0 = do {t0' <- lΒ (tβ c) t0; μn μ c t0' t1}
+μn μ c t0 t1 | Just{} <- tun t1 = do {t1' <- lΒ (tβ c) t1; μn μ c t0 t1'}
+μn μ c (UU x ts) t1 = do {t0 <- uU (tβ c) x ts; μn μ c t0 t1}
+μn μ c t0 (UU x ts) = do {t1 <- uU (tβ c) x ts; μn μ c t0 t1}
+μn _ _ t0@(TP _ p₀) t1@(TP _ p₁) | p₀==p₁ = pure mempty | otherwise = mf t0 t1
+μn _ _ (TT _ n0) (TT _ n1) | n0==n1 = pure mempty
+μn _ _ (Σ l σ) (TT _ n) | [(n₀,[])] <- Nm.toList l σ, n==n₀ = pure mempty
+μn _ _ t0 t1@(TP{};QT{};Σ{};TT{}) = mf t0 t1
+μn _ _ SV{} _ = ie; μn _ _ _ SV{} = ie
+
+μl :: Nt a
+   -> T a -- ^ inferred
+   -> T a -- ^ sig
+   -> UM a (Subst a)
+μl _ (TV _ n0) (TV _ n1) | n0==n1 = pure mempty
+μl _ t0@(TV _ n) t1 = c1 n t1 t0
+μl _ t0@(Ρ _ n σ) t1 | Nm.null σ = c1 n t1 t0
+μl _ t0@(Ρ _ n σ) t1@(TT _ tt) | [(tt₀,[])] <- Nm.toList undefined σ, tt==tt₀ = pure$sTV n t1
+                               | otherwise = mf t0 t1
+μl _ t0 t1@TV{} = mf t0 t1
+μl c (Σ _ σ0) (Σ _ σ1) = mσ (μn μl) c σ0 σ1
+μl c (Ρ _ _ σ0) (Σ _ σ1) = mσ (μn μl) c σ0 σ1 -- find universality but do not substitute so we can check case coverage later TODO: substitute later for sake of clearer annotations
+μl c (QT _ ts0) (QT _ ts1) = μq c mempty ts0 ts1
+μl c t0 t1 = μn μl c t0 t1
+
+μr :: Nt a -> T a -> T a -> UM a (Subst a)
+μr _ (TV _ n₀) (TV _ n₁) | n₀==n₁ = pure mempty
+μr _ t0@(Ρ _ n σ) t1 | Nm.null σ = c1 n t1 t0
+μr c (Σ _ σ0) (Σ _ σ1) = mσ (μn μr) c σ0 σ1
+μr c (Ρ _ _ σ0) (Σ _ σ1) = mσ (μn μr) c σ0 σ1 -- find universality but do not substitute so we can check case coverage later TODO: substitute later for sake of clearer annotations
+μr _ t0 t1@TV{} = mf t0 t1
+μr c t0 t1 = μn μr c t0 t1
+
+μq c s (TS l0 r0) (TS l1 r1) = do {s' <- mc μl c s l0 l1; mc μl c s' r0 r1}
 
 -- ≺
 lt :: Nt a -> T a -> T a -> UM a (Subst a)
@@ -549,7 +576,7 @@ uU c x ts = Σ x <$> foldMapM f ts where
         -> TS a -- ^ inferred
         -> TS a -- ^ signature
         -> UM a (Subst a)
-μs c s (TS l0 r0) (TS l1 r1) = do {s' <- mc μ c s l0 l1; mc μ c s' r0 r1}
+μs c s (TS l0 r0) (TS l1 r1) = do {s' <- mc μl c s l0 l1; mc μr c s' r0 r1}
 lts c s (TS l0 r0) (TS l1 r1) = do {s' <- mc lt c s r0 r1; mc (\cϵ t0 t1 -> lt cϵ t1 t0) c s' l0 l1} -- right first to "fill out" ρ
 
 {-# SCC mtsc #-}
@@ -564,7 +591,7 @@ tD b ds = do {(_,c) <- liftTM (traverse_ tD0 ds); (,c) <$> traverse (tD1 (c<>b))
 
 rty :: Ext a -> a -> [A (TS a)] -> UM a [A (TS a)]
 rty b x s = do
-    (_,a,s0) <- tr b mempty (SL x (map ($>x) (reverse s)))
+    (_,a,s0) <- tsb b mempty (SL x (map ($>x) (reverse s)))
     pure (map ((s0@*)<$>) a)
 
 tAS :: Ext a -> [A (TS a)] -> ASeq a -> UM a (TS a, ASeq (TS a))
@@ -589,13 +616,10 @@ tD1 c (F _ n ts as) = do
 iD :: Ext a -> M a a -> UM a [(Nm a, [TN (AP a)])]
 iD b (M _ ds) = do (_,c) <- liftTM (traverse_ tD0 ds); e (catMaybes<$>traverse (i (c<>b)) ds) where
   i _ TD{}                = pure Nothing
-  i c (F _ n (TS l _) as) = j <$> tlc c l as <*> pure n
-  -- i c (F _ n (TS l _) as) = Just.(n,) <$> tlc c l as
+  i c (F _ n (TS l _) as) = Just.(n,) <$> tlc c l as
 
   e :: State Int x -> UM a x
   e x = StateT (Right . runState x)
-
-  j t | any (isLeft.snd.can) t = \n -> Just (n,t) | otherwise = \_ -> Nothing
 
 -- TODO check that user-supplied signatures have at most one stack variable, and that it occurs at the leftmost
 iFn (Nm _ (U i) _) ts = modify (\(TSt m (Ext f c a)) -> TSt m (Ext (IM.insert i ts f) c a))
@@ -622,12 +646,12 @@ type AP a = (A a, Either (TE a) (TS a))
 tdbg :: Ext a -> ASeq a -> State Int [TN (AP a)]
 tdbg b = tlc b []
 
+{-# SCC pickL #-}
 pickL :: Nt a -> TS a -> [ASeq a] -> UM a [(A a, TS a, [A a])]
 pickL c (TS l r) as = do
     ctx <- fmap (TS l.reverse) <$> simp vr
-    let aCtx (SL _ (Inv _ (C _ tt):as)) | (a,t) <- inCtx tt ctx = (a,t,as)
     -- FIXME or-patterns...
-    pure (map aCtx as)
+    pure (map (`aCtx` ctx) as)
   where vr = reverse r
         simp (t:ts) | Just{} <- tun t = do t' <- lΒ (tβ c) t; simp (t':ts)
         simp (UU x t:ts) = do t' <- uU (tβ c) x t; simp (t':ts)
@@ -636,13 +660,14 @@ pickL c (TS l r) as = do
         simp ts@((TV{};QT{};TP{}):_) = throwError (PM ts)
         simp (SV{}:_) = ie
 
-        inCtx nm c | Just (TS lϵ rϵ) <- Nm.lookup nm c = let x=Nm.loc nm;tt=TT x nm in (Inv x (C x nm), TS (rϵ++[tt]) rϵ)
+        aCtx (SL _ (a@(Inv _ (C x tt)):as)) ctx | Just (TS lϵ rϵ) <- Nm.lookup tt ctx = (a, TS (rϵ++[TT x tt]) rϵ, as)
 
+{-# SCC tlc #-}
 tlc :: Ext a -> [T a] -> ASeq a -> State Int [TN (AP a)]
 tlc b tl = fmap fst.d tl mempty
   where
     d t s (SL l as) = do ᴀ <- fsv l "A"; iγ s ([ᴀ] --: (ᴀ:t)) [] as
-    dr s a t as = iγ s t [TN (a,Right t)] as
+    dr s a t = iγ s t [TN (a,Right t)]
 
     iγ sϵ _ τ [] = pure (τ,sϵ)
     iγ sϵ t τ (a@(Q l (SL _ aq)):aa) = do
@@ -730,6 +755,8 @@ tae b s a = do
 
 ib l = B ([TP l Int, TP l Int] --: [TP l Int])
 rel l = B ([TP l Int, TP l Int] --: [ʙ l])
+
+-- should I make < (gt, etc.) leave its arguments on the stack? (then losing information is only result of explicit drop... hm)
 
 ta :: Ext a -> Subst a -> A a -> UM a (A (TS a), Subst a)
 ta b s (Ca x as) = (\(t,a,sϵ) -> (Ca t a,sϵ))<$>tsb b s (SL x (reverse as))
