@@ -42,14 +42,14 @@ wrapper = info (helper <*> cmd)
 main = run =<< execParser wrapper
 
 run :: Cmd -> IO ()
-run (Fmt fp)   = do {contents <- BSL.readFile fp; renderIO stdout =<< fIO (fmt fp contents)}
-run (TC fp)    = do {res <- rRepl $ void $ tMs ["."] [fp]; fIO res}
+run (Fmt fp)   = do {contents <- BSL.readFile fp; renderIO stdout =<< cliIO (fmt fp contents)}
+run (TC fp)    = do {res <- rRepl $ void $ tMs ["."] [fp]; cliIO res}
 run (I fp)     = idbg ["."] fp
 run (An fp)    = adbg ["."] [fp]
 run (Repl fps) = repl fps
 
-fIO :: Pretty e => Either e a -> IO a
-fIO (Right x)  = pure x
-fIO (Left err) = renderIO stderr (epopts err) *> exitFailure
+cliIO :: Pretty e => Either e a -> IO a
+cliIO (Right x)  = pure x
+cliIO (Left err) = renderIO stderr (epopts err) *> exitFailure
   where
     epopts = layoutPretty defaultLayoutOptions . (<>hardline) . pretty
