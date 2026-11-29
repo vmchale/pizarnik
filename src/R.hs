@@ -56,15 +56,16 @@ rSig :: Ex -> TS a -> RM a (TS a)
 rSig b (TS l r) = TS <$> rTs b l <*> rTs b r
 
 (@~) :: Ex -> T a -> RM a (T a)
-(@~) _ t@TP{}      = pure t
-(@~) b (TT x n)    = TT x <$> lA b n
-(@~) b (TC x n)    = TC x <$> lT b n
-(@~) _ (TV x n)    = TV x <$> fr n
-(@~) _ (SV x n)    = SV x <$> frs n
-(@~) b (TA x t t') = TA x <$> b@~t <*> b@~t'
-(@~) b (QT x tS)   = QT x <$> rSig b tS
-(@~) b (Σ x ts)    = Σ x <$> traverse (rTs b) (rkeys (btt b) ts)
-(@~) b (UU x ts)   = UU x <$> rTs b ts
+_ @~ t@TP{}      = pure t
+b @~ (TT x n)    = TT x <$> lA b n
+b @~ (TC x n)    = TC x <$> lT b n
+_ @~ (TV x n)    = TV x <$> fr n
+_ @~ (SV x n)    = SV x <$> frs n
+b @~ (TA x t t') = TA x <$> b@~t <*> b@~t'
+b @~ (QT x tS)   = QT x <$> rSig b tS
+b @~ (Σ x ts)    = Σ x <$> traverse (rTs b) (rkeys (btt b) ts)
+b @~ (UU x ts)   = UU x <$> rTs b ts
+_ @~ Ρ{}         = ie
 
 doLocal :: RM a b -> RM a b
 doLocal act = do
@@ -113,6 +114,7 @@ rA b (C x tt)          = C x <$> lA b tt
 rA b (Q x as)          = Q x <$> rAs b as
 rA b (Inv x a)         = Inv x <$> rA b a
 rA b (Pat x (SL l αs)) = Pat x <$> (SL l <$> traverse (rAs b) αs)
+rA _ Ca{}              = ie
 
 rM :: Int -> Ex -> M a a -> Either (RE a) (Int, Ex, M a a)
 rM u b (M is ds) = runRM u (M is <$> ((\d -> do {t <- gets (btt.ex); traverse (rD1 (ttl b t)) d}) <=< traverse (rD0 b)) ds)
@@ -145,6 +147,7 @@ t0 b (TT x n) = TT x<$>frtt b n; t0 b (Σ x ts) = Σ x <$> fkeys b ts
 t0 b (QT x (TS l r)) = QT x <$> (TS <$> t0s b l <*> t0s b r)
 t0 b (TA x t t') = TA x <$> t0 b t <*> t0 b t'; t0 b (UU x ts) = UU x <$> t0s b ts
 t0 _ t@(TC{};TV{};TP{}) = pure t
+t0 _ Ρ{} = ie
 
 rD0 :: Ex -> D a a -> RM a (D a a)
 rD0 b (F l n t as)  = F l <$> frn b n <*> pure t <*> pure as
@@ -153,3 +156,5 @@ rD0 b (TD l n vs t) = TD l <$> frt b n <*> pure vs <*> t0 b t
 rD1 :: Ex -> D a a -> RM a (D a a)
 rD1 b (F l n t as)  = F l n <$> doLocal (rSig b t) <*> rAs b as
 rD1 b (TD l n vs t) = do {(vs',t') <- doLocal ((,) <$> traverse fr vs <*> (b@~t)); pure (TD l n vs' t')}
+
+ie = error"Internal error"
