@@ -1,4 +1,4 @@
-module Ty ( UM, TE, Ext (..), tM, rty, tAS, TN (..), AP, tdbg, iD ) where
+module Ty ( UM, TE, Ext (..), tM, rty, tAS, TN (..), MT (..), AP, tdbg, iD ) where
 
 import           A
 import           B
@@ -613,10 +613,12 @@ tD1 c (F _ n ts as) = do
     s' <- mtsc (π c) s (aLs as') ts
     pure (F ts (n$>ts) ts (faseq (s'@*) as'))
 
-iD :: Ext a -> M a a -> UM a [(Nm a, [TN (AP a)])]
+data MT a = MT !(Nm a) (TSeq a) [TN (AP a)] -- !(Maybe (TE a))
+
+iD :: Ext a -> M a a -> UM a [MT a]
 iD b (M _ ds) = do (_,c) <- liftTM (traverse_ tD0 ds); e (catMaybes<$>traverse (i (c<>b)) ds) where
   i _ TD{}                = pure Nothing
-  i c (F _ n (TS l _) as) = Just.(n,) <$> tlc c l as
+  i c (F _ n (TS l _) as) = Just.(MT n l) <$> tlc c l as
 
   e :: State Int x -> UM a x
   e x = StateT (Right . runState x)

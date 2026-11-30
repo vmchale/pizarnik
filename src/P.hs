@@ -77,7 +77,7 @@ rc i c s at = flip runStateT i $ do
     e = let (b,cϵ,a)=c in Ext (fmap aLs b) cϵ a
     μ = mapStateT (first TyE)
 
-iC :: [FilePath] -> [FilePath] -> RIO [(MN Loc, [(Nm Loc, [TN (AP Loc)])])]
+iC :: [FilePath] -> [FilePath] -> RIO [(MN Loc, [MT Loc])]
 iC incls fp = do
     (i,c,mns) <- rMs incls fp
     (u,_,_,_) <- get
