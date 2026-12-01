@@ -151,7 +151,6 @@ test-suite repltest
         , base
         , bytestring
         , haskeline
-        , silently
         , tasty
         , tasty-golden
         , temporary
