@@ -11,7 +11,7 @@ import           G
 import           Nm
 import qualified Nm.Map         as Nm
 import           Pr
-import           Prettyprinter  (Doc, pretty,indent,vsep)
+import           Prettyprinter  (Doc, indent, pretty, vsep)
 
 type S a = [A (TS a)]
 
@@ -27,9 +27,9 @@ type R a b = MC (TS a) a -> [A (TS a)] -> S a -> b
 τ e as = snd.τs e as
 
 τs e as v = t v as where
-    t c [] = (c,[])
+    t c []         = (c,[])
     t c (V _ n:aa) = let a=lV e n in t c (aas a++aa)
-    t c (a:aa) = let (σ,η)=ti e a c in second (η:)$t σ aa
+    t c (a:aa)     = let (σ,η)=ti e a c in second (η:)$t σ aa
 
 r :: MC (TS a) a -> [A (TS a)] -> S a -> S a
 r e as v = s v as where s c [] = c; s c (a:aa) = s (ι e a c) aa
@@ -98,7 +98,7 @@ ped e = vsep (map pr e)
   where
     pr :: E a -> Doc ann
     pr (A1 a σ) = indent 2 (pretty a) <#> stack σ
-    pr (Ψ η) = indent 2 (vsep (map pr η))
+    pr (Ψ η)    = indent 2 (vsep (map pr η))
 
 stack :: S a -> Doc ann
 stack = p.reverse where
