@@ -5,7 +5,6 @@ import qualified Data.ByteString.Lazy             as BSL
 import           REPL
 import           System.Console.Haskeline         (defaultSettings, runInputTBehavior, useFile)
 import           System.IO                        (hClose)
-import           System.IO.Silently               (silence)
 import           System.IO.Temp                   (withSystemTempFile)
 import           Test.Tasty                       (defaultMain, testGroup)
 import           Test.Tasty.Golden                (goldenVsString)
@@ -23,7 +22,5 @@ main = defaultMain $ testGroup "REPL"
 testRepl :: [FilePath] -> FilePath -> IO BSL.ByteString
 testRepl src fp = withSystemTempFile "REPL" $ \t h -> do
     st <- iRepl src
-    silence $ flip evalStateT st $ runInputTBehavior (useFile fp) defaultSettings (loop h)
+    flip evalStateT st $ runInputTBehavior (useFile fp) defaultSettings (loop h)
     hClose h *> BSL.readFile t
-
--- -<.>
