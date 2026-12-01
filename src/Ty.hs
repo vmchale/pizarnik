@@ -643,18 +643,17 @@ tdbg b = tlc b []
 {-# SCC pickL #-}
 pickL :: Nt a -> TS a -> [ASeq a] -> UM a [(A a, TS a, [A a])]
 pickL c (TS l r) as = do
-    ctx <- fmap (TS l.reverse) <$> simp vr
+    ctx <- fmap (TS l.reverse) <$> simp (reverse r)
     -- FIXME or-patterns...
     pure (map (`aCtx` ctx) as)
-  where vr = reverse r
-        simp (t:ts) | Just{} <- tun t = do t' <- lΒ (tβ c) t; simp (t':ts)
-        simp (UU x t:ts) = do t' <- uU (tβ c) x t; simp (t':ts)
+  where simp (UU x t:ts) = do t' <- uU (tβ c) x t; simp (t':ts)
         simp (TT _ tt:ts) = pure (Nm.singleton tt ts)
         simp (Σ _ σ:ts) = pure (fmap ((++ts).reverse) σ)
+        simp (t:ts) | Just{} <- tun t = do t' <- lΒ (tβ c) t; simp (t':ts)
         simp ts@((TV{};QT{};TP{}):_) = throwError (PM ts)
         simp (SV{}:_) = ie
 
-        aCtx (SL _ (a@(Inv _ (C x tt)):as)) ctx | Just (TS lϵ rϵ) <- Nm.lookup tt ctx = (a, TS (rϵ++[TT x tt]) rϵ, as)
+        aCtx (SL _ (a@(Inv _ (C x tt)):aa)) ctx | Just (TS lϵ rϵ) <- Nm.lookup tt ctx = (a, TS (rϵ++[TT x tt]) rϵ, aa)
 
 {-# SCC tlc #-}
 tlc :: Ext a -> [T a] -> ASeq a -> State Int [TN (AP a)]
