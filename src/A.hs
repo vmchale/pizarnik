@@ -15,6 +15,7 @@ module A ( A (..)
          , am
          , tTS
          , pASeq
+         , pSeq
          ) where
 
 import           Control.Monad.Trans.State.Strict (State, evalState, get, modify, put)
@@ -28,7 +29,7 @@ import           Nm
 import           Nm.Map                           (NmMap, nmlist)
 import qualified Nm.Map                           as Nm
 import           Pr
-import           Prettyprinter                    (Doc, Pretty (..), align, braces, brackets, concatWith, dquotes, flatAlt, group, hardline, hsep, indent, parens, punctuate,
+import           Prettyprinter                    (Doc, Pretty (..), align, braces, brackets, concatWith, dquotes, flatAlt, group, hardline, hsep, indent, parens, punctuate,column,
                                                    softline, space, vsep, (<+>))
 
 infixl 9 <:>
@@ -60,6 +61,8 @@ class P0 a where p0 :: a -> Doc ann
 
 ppt :: PT a => a -> a
 ppt = flip evalState (S.empty, IM.empty, RR 'a' 'A').pp
+
+instance PT a => PT [a] where pp=traverse pp
 
 vr = W (\(RR x _) -> T.singleton x) (\(RR v s) -> RR (succ v) s)
 sr = W (\(RR _ x) -> T.pack ['\'',x]) (\(RR v s) -> RR v (succ s))
@@ -199,8 +202,14 @@ pDs ds = concatWith (<##>) (pretty<$>ds) <> hardline
 pI n = "@" <> pretty n
 
 instance P0 (TS a) where
-    p0 (TS [] tr) = "--" <+> pSeq tr; p0 (TS tl []) = pSeq tl <+> "--"
-    p0 (TS tl tr) = pSeq tl <.> "--" <+> pSeq tr
+    p0 (TS [] tr) = "--" <+> p0s tr; p0 (TS tl []) = p0s tl <+> "--"
+    p0 (TS tl tr) = p0s tl <.> "--" <+> p0s tr
+
+p0s :: P0 a => [a] -> Doc ann
+p0s = hsep.map p0
+
+pSeq :: (P0 a, PT a) => [a] -> Doc ann
+pSeq = p0s.ppt
 
 instance Pretty (TS a) where pretty=p0.ppt
 instance Show (TS a) where show=show.pretty
@@ -213,8 +222,9 @@ tunroll = flip tg [] where tg (TA _ t t') s = tg t (t':s)
 instance P0 (T a) where
     p0 (TV _ n) = pretty n; p0 (TP _ pty) = pretty pty; p0 (TC _ n) = pretty n
     p0 (QT _ ts) = brackets (p0 ts); p0 (SV _ n) = pretty n
-    p0 (TT _ n) = pretty n; p0 (Σ _ ts) = pΣ (pNM (\(u,tsϵ) -> if null tsϵ then pretty u else hsep (map p0 tsϵ) <+> pretty u) ts)
-    p0 t@TA{} | (h:a) <- tunroll t = p0 h <> parens (hsep (punctuate "," (p0<$>a)))
+    -- p0 (Σ _ ts) | [(-2,[]),(-1,[])] <- IM.toList (Nm.xx ts) = "Bool"
+    p0 (TT _ n) = pretty n; p0 (Σ _ ts) = pΣ "⊕" (pNM (\(u,tsϵ) -> if null tsϵ then pretty u else hsep (map p0 tsϵ) <+> pretty u) ts)
+    p0 t@TA{} = let (h:a) = tunroll t in p0 h <> parens (hsep (punctuate "," (p0<$>a)))
     p0 (Ρ _ n σ) = pρ n (pΡ σ)
     p0 (UU _ t) = concatWith (\x y -> x <+> "∪" <+> y) (p0<$>t)
 
@@ -223,9 +233,12 @@ pρ n b  = parens (pretty n <+> "⊃" <+> braces (mconcat b))
 
 br'd = group.br
   where
-    br x = flatAlt (align ("{ " <> x <#> "}")) ("{" <> x <> "}")
+    br = gcol braces (\x -> flatAlt (align ("{ " <> x <#> "}")) (braces x))
 
-pΣ = br'd.concatWith (\x y -> x <> softline <> "⊕" <+> y)
+gcol l p x = column (\c -> if c>=30 then l x else p x)
+
+pΣ c [a] = braces $ gcol (concatWith (\x y -> x <+> c <+> y)) (concatWith (\x y -> x <> softline <> c <+> y)) [a]
+pΣ c as = br'd $ gcol (concatWith (\x y -> x <+> c <+> y)) (concatWith (\x y -> x <> softline <> c <+> y)) as
 
 pΡ :: NmMap (TSeq a) -> [Doc ann]
 pΡ = punctuate ", ".pNM (\(n,t) -> pretty n <> case t of {[] -> mempty; _ -> ":" <+> hsep (map p0 t)})
@@ -237,15 +250,9 @@ instance Show (T a) where show=show.pretty
 
 instance Pretty (A a) where
     pretty (B _ b) = pretty b; pretty (Q _ as) = brackets (pASeq as)
-    pretty (L _ l) = pretty l; pretty (Pat _ as) = br'd (pA (map pASeq (aas as)))
+    pretty (L _ l) = pretty l; pretty (Pat _ as) = pΣ "&" (map pASeq (aas as))
     pretty (C _ n) = pretty n; pretty (V _ n) = pretty n; pretty (Inv _ a) = pretty a <> "⁻¹"
     pretty (Ca _ as) = braces (hsep (pretty<$>reverse as))
-
--- TODO: maybe depth-aware...
-pA = concatWith (\x y -> x <> softline <> "&" <+> y)
-
-pSeq :: P0 a => [a] -> Doc ann
-pSeq = hsep.map p0
 
 pASeq :: ASeq a -> Doc ann
 pASeq = hsep.map pretty.aas
