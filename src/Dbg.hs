@@ -1,5 +1,4 @@
-module Dbg ( tyC
-           , adbg
+module Dbg ( adbg
            , idbg
            , module P
            ) where
@@ -7,14 +6,10 @@ module Dbg ( tyC
 import           A
 import           Control.Exception (Exception, throwIO)
 import           Data.Foldable     (traverse_)
-import           Data.Functor      (void)
 import           P
 import           Pr
 import           Prettyprinter     (hardline, pretty)
 import           Ty.D
-
-tyC :: [FilePath] -> [FilePath] -> IO ()
-tyC incls = void.tyIO incls
 
 tyIO incls fp = fIO =<< rRepl (tMs incls fp)
 
