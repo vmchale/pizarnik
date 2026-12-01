@@ -223,8 +223,6 @@ su c s (QT x (TS l0 r0)) (QT _ (TS l1 r1)) = do
 su c s t0 t1 | Just (th@(TC _ n0), a0) <- tun t0, Just (TC _ n1, a1) <- tun t1, n0==n1 = do
     (a',s') <- zS (su c) s a0 a1
     pure (roll th a',s')
-su c s (TC _ n) t1 = do {t0 <- lC (tβ c) n; su c s t0 t1}
-su c s t0 (TC _ n) = do {t1 <- lC (tβ c) n; su c s t0 t1}
 su c s t0 t1 | Just{} <- tun t0 = do {t0' <- lΒ (tβ c) t0; su c s t0' t1}
 su c s t0 t1 | Just{} <- tun t1 = do {t1' <- lΒ (tβ c) t1; su c s t0 t1'}
 su c s t0@(Ρ _ n σ0) t1@(Σ x σ1) | σ0 ⊂ σ1 = do
@@ -369,8 +367,6 @@ nρ n@(Nm t _ l) σ = do
 φ c s t0 t1 | Just (th@(TC _ n0), a0) <- tun t0, Just (TC _ n1, a1) <- tun t1, n0==n1 = do
     (a',s') <- zS (φ c) s a0 a1
     pure (roll th a',s')
-φ c s (TC _ n) t1 = do {t0 <- lC (tβ c) n; φ c s t0 t1}
-φ c s t0 (TC _ n) = do {t1 <- lC (tβ c) n; φ c s t0 t1}
 φ c s t0 t1 | Just{} <- tun t0 = do {t0' <- lΒ (tβ c) t0; φ c s t0' t1}
 φ c s t0 t1 | Just{} <- tun t1 = do {t1' <- lΒ (tβ c) t1; φ c s t0 t1'}
 φ c s (Ρ x n σ0) t@(Ρ _ _ σ1) = do
@@ -485,8 +481,6 @@ mσ u c σ0 σ1 =
 μn _ _ t0@(Ρ _ n σ) t1 | Nm.null σ = c1 n t1 t0
 -- TODO: this proceeds the same as [ref:expand] in expanding constants...
 μn μ c t0 t1 | Just (TC _ n0, a0) <- tun t0, Just (TC _ n1, a1) <- tun t1, n0==n1 = ms (μn μ) c mempty a0 a1
-μn μ c (TC _ n) t1 = do {t0 <- lC (tβ c) n; μn μ c t0 t1}
-μn μ c t0 (TC _ n) = do {t1 <- lC (tβ c) n; μn μ c t0 t1}
 μn μ c t0 t1 | Just{} <- tun t0 = do {t0' <- lΒ (tβ c) t0; μn μ c t0' t1}
 μn μ c t0 t1 | Just{} <- tun t1 = do {t1' <- lΒ (tβ c) t1; μn μ c t0 t1'}
 μn μ c (UU x ts) t1 = do {t0 <- uU (tβ c) x ts; μn μ c t0 t1}
@@ -534,8 +528,6 @@ lt _ t0@(Ρ _ n σ) t1 | Nm.null σ = c1 n t1 t0
 lt _ t0 t1@TV{} = sf t0 t1
 -- [tag:expand]
 lt c t0 t1 | Just (TC _ n0, a0) <- tun t0, Just (TC _ n1, a1) <- tun t1, n0==n1 = ms lt c mempty a0 a1
-lt c (TC _ n) t1 = do {t0 <- lC (tβ c) n; lt c t0 t1}
-lt c t0 (TC _ n) = do {t1 <- lC (tβ c) n; lt c t0 t1}
 lt c t0 t1 | Just{} <- tun t0 = do {t0' <- lΒ (tβ c) t0; lt c t0' t1}
 lt c t0 t1 | Just{} <- tun t1 = do {t1' <- lΒ (tβ c) t1; lt c t0 t1'}
 lt c (UU x ts) t1 = do {t0 <- uU (tβ c) x ts; lt c t0 t1}
