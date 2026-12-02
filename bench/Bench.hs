@@ -6,7 +6,7 @@ import           P
 main = defaultMain
     [ bgroup "t"
         [ b fp | fp <- [ "test/examples/maybe.piz"
-                       , "lib/fingertree.piz"
+                       , "test/examples/fingertree.piz"
                        , "examples/vierergruppe.piz"
                        , "examples/ast.piz"
                        ]

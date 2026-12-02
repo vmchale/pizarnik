@@ -1,4 +1,4 @@
-@lib/fingertree
+@test/examples/fingertree
 @examples/parity
 
 example : -- Finger(Int,Parity)
