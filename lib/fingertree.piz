@@ -1,0 +1,26 @@
+@prelude/fn
+
+type Node a = { a a `two ⊕ a a a `three };
+type Digit a = { a `one ⊕ a a `two ⊕ a a a `three ⊕ a a a a `four };
+
+type Finger a = { `empty ⊕ a `single ⊕ Digit(a) Finger(Node(a)) Digit(a) `finger };
+
+keep : 'A ['A -- 'C] -- 'C ['A -- 'C]
+     := [ dup [$] dip ]
+
+ap1 : [b a -- b] b a -- b [b a -- b]
+    := [ (123) keep ]
+
+ap2 : [b a -- b] b a a -- b [b a -- b]
+    := [ [ap1] dip (12) keep ]
+
+ap3 : [b a -- b] b a a a -- b [b a -- b]
+    := [ [ap2] dip (12) keep ]
+
+foldNode : [b a -- b] b Digit(a) -- b
+         := [ { `one^ (123)
+              & `two^ [ap1] dip (12)
+              & `three^ [ap2] dip (12)
+              & `four^ [ap3] dip (12)
+              } $
+            ]
