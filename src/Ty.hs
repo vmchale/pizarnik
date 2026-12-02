@@ -483,6 +483,7 @@ mσ u c σ0 σ1 =
 μn μ c t0 t1 | Just (TC _ n0, a0) <- tun t0, Just (TC _ n1, a1) <- tun t1, n0==n1 = ms (μn μ) c mempty a0 a1
 μn μ c t0 t1 | Just{} <- tun t0 = do {t0' <- lΒ (tβ c) t0; μn μ c t0' t1}
 μn μ c t0 t1 | Just{} <- tun t1 = do {t1' <- lΒ (tβ c) t1; μn μ c t0 t1'}
+μn μ c (QT _ ts0) (QT _ ts1) = μq μ c ts0 ts1
 μn μ c (UU x ts) t1 = do {t0 <- uU (tβ c) x ts; μn μ c t0 t1}
 μn μ c t0 (UU x ts) = do {t1 <- uU (tβ c) x ts; μn μ c t0 t1}
 μn _ _ t0@(TP _ p₀) t1@(TP _ p₁) | p₀==p₁ = pure mempty | otherwise = mf t0 t1
@@ -490,6 +491,8 @@ mσ u c σ0 σ1 =
 μn _ _ (Σ l σ) (TT _ n) | [(n₀,[])] <- Nm.toList l σ, n==n₀ = pure mempty
 μn _ _ t0 t1@(TP{};QT{};Σ{};TT{}) = mf t0 t1
 μn _ _ SV{} _ = ie; μn _ _ _ SV{} = ie
+
+μq μ c (TS l0 r0) (TS l1 r1) = do {s' <- mc μ c mempty l0 l1; mc μ c s' r0 r1}
 
 μl :: Nt a
    -> T a -- ^ inferred
@@ -503,7 +506,6 @@ mσ u c σ0 σ1 =
 μl _ t0 t1@TV{} = mf t0 t1
 μl c (Σ _ σ0) (Σ _ σ1) = mσ (μn μl) c σ0 σ1
 μl c (Ρ _ _ σ0) (Σ _ σ1) = mσ (μn μl) c σ0 σ1 -- find universality but do not substitute so we can check case coverage later TODO: substitute later for sake of clearer annotations
-μl c (QT _ ts0) (QT _ ts1) = μq c mempty ts0 ts1
 μl c t0 t1 = μn μl c t0 t1
 
 μr :: Nt a -> T a -> T a -> UM a (Subst a)
@@ -514,7 +516,6 @@ mσ u c σ0 σ1 =
 μr _ t0 t1@TV{} = mf t0 t1
 μr c t0 t1 = μn μr c t0 t1
 
-μq c s (TS l0 r0) (TS l1 r1) = do {s' <- mc μl c s l0 l1; mc μl c s' r0 r1}
 
 -- ≺
 lt :: Nt a -> T a -> T a -> UM a (Subst a)
