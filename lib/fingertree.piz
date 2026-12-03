@@ -17,10 +17,17 @@ ap2 : [b a -- b] b a a -- b [b a -- b]
 ap3 : [b a -- b] b a a a -- b [b a -- b]
     := [ [ap2] dip (12) keep ]
 
-foldNode : [b a -- b] b Digit(a) -- b
-         := [ { `one^ (123)
-              & `two^ [ap1] dip (12)
-              & `three^ [ap2] dip (12)
-              & `four^ [ap3] dip (12)
-              } $
-            ]
+foldDigit : [b a -- b] b Digit(a) -- b
+          := [ { `one^ (123)
+               & `two^ [ap1] dip (12)
+               & `three^ [ap2] dip (12)
+               & `four^ [ap3] dip (12)
+               } $
+             ]
+
+foldFinger : [ b a -- b ] b Finger(a) -- b
+           := [ { `empty^ nip
+                & `single^ (123) $
+                & `finger^ [[dup] dip2] dip2 (3456) [foldDigit] dip3 (234) [dup] dip3 (245) [[quot [(213) foldDigit] ,] dip2 foldFinger] dip2 (23) foldDigit
+                }
+              ]
