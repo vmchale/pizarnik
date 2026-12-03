@@ -35,16 +35,16 @@ import           Prettyprinter                    (Doc, Pretty (..), align, brac
 infixl 9 <:>
 infixr 0 --:
 
-data B = Dip | Dup | Un
+data B = Dip | Dup | Un | Qu
        | Plus | Minus | Mul | Div
        | Rem | Eq | Gt | Lt
-       | Ap | Cat
+       | Ap | Cat | Do
 
 instance Pretty B where
-    pretty Dip = "dip"; pretty Dup = "dup"; pretty Un = "_"
+    pretty Dip = "dip"; pretty Dup = "dup"; pretty Un = "_"; pretty Qu = "quot"
     pretty Plus = "+"; pretty Minus = "-"; pretty Mul = "*"; pretty Div = "%"
     pretty Eq = "="; pretty Gt = ">"; pretty Lt = "<"; pretty Rem = "rem"
-    pretty Ap = "$"; pretty Cat = "strcat"
+    pretty Ap = "$"; pretty Cat = "strcat"; pretty Do = ","
 
 data L = I !Integer | R !Double | Str !T.Text | S !Sn
 

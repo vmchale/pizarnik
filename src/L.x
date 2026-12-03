@@ -97,6 +97,7 @@ tokens :-
         dup                     { builtin Dup }
         rem                     { builtin Rem }
         strcat                  { builtin Cat }
+        quot                    { builtin Qu }
         "$"                     { builtin Doll }
 
         type                    { kw Ty }
@@ -190,13 +191,13 @@ data Kw = I | Ty
 
 instance Pretty Kw where pretty I="@"; pretty Ty="type"
 
-data B = Dup | Dip | Doll | Rem
+data B = Dup | Dip | Doll | Rem | Qu
        | Int | Bool | String | Cat
 
 instance Pretty B where
     pretty Dup = "dup"; pretty Dip = "dip"; pretty Doll = "$"
     pretty Int = "Int"; pretty Bool = "Bool"; pretty String = "Str"
-    pretty Rem = "rem"; pretty Cat = "strcat"
+    pretty Rem = "rem"; pretty Cat = "strcat"; pretty Qu = "quot"
 
 data Tok a = EOF { loc :: a }
            | TokI { loc :: a, int :: Integer, digits :: [Int] }
