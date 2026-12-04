@@ -641,10 +641,9 @@ type AP a = (A a, Either (TE a) (TS a))
 tdbg :: Ext a -> ASeq a -> State Int [TN (AP a)]
 tdbg b = tlc b []
 
-{-# SCC pickL #-}
-pickL :: Nt a -> TS a -> [ASeq a] -> UM a [(A a, TS a, [A a])]
-pickL c (TS l r) as = do
-    ctx <- fmap (TS l.reverse) <$> simp (reverse r)
+pickL :: Nt a -> Subst a -> TS a -> [ASeq a] -> UM a [(A a, TS a, [A a])]
+pickL c s (TS l r) as = do
+    ctx <- fmap (TS l.reverse) <$> simp (peek s $ reverse r)
     -- FIXME or-patterns...
     pure (map (`aCtx` ctx) as)
   where simp (UU x t:ts) = do t' <- uU (tβ c) x t; simp (t':ts)
@@ -675,8 +674,8 @@ tlc b tl = fmap fst.d tl mempty
                 case v₁ of
                     Left e        -> pure (τ++v₀++[TN (a, Left e)], s₀)
                     Right (t₁,s₁) -> iγ s₁ t₁ (τ++[TQ (a, Right (s₁@*t₁)) v₀]) aa
-    iγ sϵ t₀ τ (a@(Pat l (SL _ pa)):aa) = do
-        tp <- eu (pickL (π b) t pa)
+    iγ sϵ t τ (a@(Pat l (SL _ pa)):aa) = do
+        tp <- eu (pickL (π b) sϵ t pa)
         (p, s₀) <- case tp of
             Right c -> mS (uncurry3.dr) sϵ c
             -- Left{} -> mS (d []) sϵ pa
@@ -691,7 +690,6 @@ tlc b tl = fmap fst.d tl mempty
                             Left e        -> pure (τ++[TArm (a, Right (s₁@*t₁)) p, TN (a, Left e)], s₁)
                             Right (t₂,s₂) -> iγ s₂ t₂ (τ++[TArm (a, Right (s₁@*t₁)) p, TN (a, Right (s₂@*t₂))]) aa
             (e:_, _) -> pure (τ++[TArm (a, Left e) p], s₀)
-      where t=sϵ@*t₀
     iγ sϵ t τ (a:aa) = do
         v <- eu$tae b sϵ a
         case v of
