@@ -675,7 +675,7 @@ tlc b tl = fmap fst.d tl mempty
                 case v₁ of
                     Left e        -> pure (τ++v₀++[TN (a, Left e)], s₀)
                     Right (t₁,s₁) -> iγ s₁ t₁ (τ++[TQ (a, Right (s₁@*t₁)) v₀]) aa
-    iγ sϵ t τ (a@(Pat l (SL _ pa)):aa) = do
+    iγ sϵ t₀ τ (a@(Pat l (SL _ pa)):aa) = do
         tp <- eu (pickL (π b) t pa)
         (p, s₀) <- case tp of
             Right c -> mS (uncurry3.dr) sϵ c
@@ -691,6 +691,7 @@ tlc b tl = fmap fst.d tl mempty
                             Left e        -> pure (τ++[TArm (a, Right (s₁@*t₁)) p, TN (a, Left e)], s₁)
                             Right (t₂,s₂) -> iγ s₂ t₂ (τ++[TArm (a, Right (s₁@*t₁)) p, TN (a, Right (s₂@*t₂))]) aa
             (e:_, _) -> pure (τ++[TArm (a, Left e) p], s₀)
+      where t=sϵ@*t₀
     iγ sϵ t τ (a:aa) = do
         v <- eu$tae b sϵ a
         case v of
