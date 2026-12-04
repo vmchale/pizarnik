@@ -227,10 +227,10 @@ su c s t0 t1 | Just{} <- tun t0 = do {t0' <- lΒ (tβ c) t0; su c s t0' t1}
 su c s t0 t1 | Just{} <- tun t1 = do {t1' <- lΒ (tβ c) t1; su c s t0 t1'}
 su c s t0@(Ρ _ n σ0) t1@(Σ x σ1) | σ0 ⊂ σ1 = do
     (ς,s') <- sσ c s x σ0 σ1
-    (n',g) <- ρc n (σ0<>σ1<>ς) t0
+    (n',g) <- ρc n (σ0<>σ1<>ς) t1
     pure (n',g s')
                                  | otherwise = cf t0 t1
-su c s (Σ x σ0) t@(Ρ _ n σ1) = do
+su c s t@(Σ x σ0) (Ρ _ n σ1) = do
     (ς,s') <- sσ c s x σ0 σ1
     (n',g) <- ρc n (σ0<>σ1<>ς) t
     pure (n',g s')
