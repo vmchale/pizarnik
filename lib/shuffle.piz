@@ -46,7 +46,7 @@ keep : 'A ['A a -- 'B b] a -- 'B a b
      := [ dup [swap $] dip swap ]
 
 curry : ['B a -- 'C] a -- 'A ['B -- 'C]
-      := [ quot (12) , ]
+      := [ quot (12) . ]
 
 curry2 : ['B a b -- 'C] a b -- 'A ['B -- 'C]
-      := [ quot [quot] dip , (12) , ]
+      := [ quot [quot] dip . (12) . ]
