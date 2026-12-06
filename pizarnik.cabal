@@ -35,8 +35,8 @@ library
     import:             warn
     exposed-modules:
         Dbg
-        A
         P
+        A
         L
         Loc
         Parse

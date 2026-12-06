@@ -49,6 +49,7 @@ import Prettyprinter (Pretty (..), (<+>), concatWith, squotes)
     rbrace { TokS $$ RBrace }
     semicolon { TokS $$ Semicolon }
     comma { TokS $$ Comma }
+    dot { TokS $$ Dot }
     amp { TokS $$ Amp }
     un { TokS $$ Up }
     eq { TokS $$ L.Eq }
@@ -136,7 +137,7 @@ Cyc :: { (AlexPosn, [Int]) }
     : lparen ilit rparen { ($1, digits $2) }
 
 A :: { A AlexPosn }
-  : dip { B $1 A.Dip } | quot { B $1 A.Qu } | comma { B $1 Do }
+  : dip { B $1 A.Dip } | quot { B $1 A.Qu } | dot { B $1 Do }
   | dup { B $1 A.Dup } | und { B $1 Un }
   | plus { B $1 Plus } | minus { B $1 Minus }
   | mul { B $1 A.Mul } | idiv { B $1 A.Div }

@@ -77,6 +77,7 @@ tokens :-
         ")"                     { sym RParen }
         ";"                     { sym Semicolon }
         ","                     { sym Comma }
+        "."                     { sym Dot }
         "{"                     { sym LBrace }
         "}"                     { sym RBrace }
         &                       { sym Amp }
@@ -174,7 +175,7 @@ data Sym = Add | Sub | Mul | Div | IDiv
          | Colon | LBracket | RBracket
          | DefEq | Sig | DSum | Up | PInv
          | Amp | Semicolon | LBrace | RBrace
-         | Eq | Gt | Lt | Comma | Under
+         | Eq | Gt | Lt | Comma | Dot | Under
          | LParen | RParen
 
 instance Pretty Sym where
@@ -184,7 +185,7 @@ instance Pretty Sym where
     pretty PInv = "⁻¹"; pretty Amp = "&"; pretty Semicolon = ";"
     pretty LBrace = "{"; pretty RBrace = "}"; pretty Eq = "="
     pretty LParen = "("; pretty RParen = ")"
-    pretty Comma = ","; pretty Under = "_"; pretty Gt = ">"
+    pretty Comma = ","; pretty Dot = "."; pretty Under = "_"; pretty Gt = ">"
     pretty Lt = "<"; pretty IDiv = "%"
 
 data Kw = I | Ty
