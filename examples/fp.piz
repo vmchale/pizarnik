@@ -1,0 +1,2 @@
+fix : [a -- a] -- a
+    := [ dup [fix] dip $ ]
