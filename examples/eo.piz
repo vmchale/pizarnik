@@ -2,4 +2,10 @@ type J r x = [[x -- r] -- x];
 type K r x = [[x -- r] -- r];
 
 overline : J(r,x) -- K(r,x)
-         := [ quot [ (12) dup (23) [$] dip $ ] .]
+         := [ quot [(12) dup [(12) $] dip $] . ]
+
+# bigotimes
+# [List(x) -- J(r,x)] -- J(r,List(x))
+
+# helper function:
+# J(r,x) [x -- J(r,List(x))] -- J(r,List(x))

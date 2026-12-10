@@ -1,0 +1,42 @@
+@prelude/fn
+@prelude/ord
+@lib/maybe
+
+type Map k a = { `nil ⊕ Map(k,a) a k Map(k,a) Int `branch };
+type Branch k a = { Map(k,a) a k Map(k,a) Int `branch };
+type BranchL k a =  { Branch(k,a) a k Map(k,a) Int `branch };
+type BranchR k a = { Map(k,a) a k Branch(k,a) Int `branch };
+
+height : Map(k,a) -- Int
+       := [ { `nil^ 0 & `branch^ nip nip nip nip } ]
+
+# heightBranch : Branch(k,a) -- Int
+             # := [ height ]
+
+bias : Branch(k,a) -- Int
+     := [ { `branch^ drop height nip nip [height] dip - } ]
+
+branch : Map(k,a) a k Map(k,a) -- Branch(k,a)
+       := [ [dup height] dip3 dup height (2345) maxInt 1 + `branch ]
+
+branchR : Map(k,a) a k Branch(k,a) -- BranchR(k,a)
+        := [ [dup height] dip3 dup height (2345) maxInt 1 + `branch ]
+
+branchL : Branch(k,a) a k Map(k,a) -- BranchL(k,a)
+        := [ [dup height] dip3 dup height (2345) maxInt 1 + `branch ]
+
+ror : BranchL(k,a) -- Branch(k,a)
+    := [ `branch^ drop [`branch^ drop] dip3 branch branch ]
+
+rol : BranchR(k,a) -- Branch(k,a)
+    := [ `branch^ drop `branch^ drop [branch] dip3 branch ]
+
+# given t₀,t₁
+# suppose h₁=h₀+2
+# then h₁ must be a BranchR(k,a) (in our case) because depth at least two
+# h2 : Map(k,a) Map(k,a) -- Maybe(BranchR(k,a))
+   # := [ [height] dip dup height (23) - 1 >
+        # { True^ { `nil^ `nothing & `branch^ `branch `just }
+        # & False^ _ `nothing
+        # }
+      # ]

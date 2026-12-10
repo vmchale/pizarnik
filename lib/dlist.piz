@@ -1,0 +1,13 @@
+@lib/list
+@prelude/fn
+
+type DList a = [List(a) -- List(a)];
+
+singleton : a -- DList(a)
+          := [ quot [`cons] . ]
+
+cons : DList(a) a -- DList(a)
+     := [ quot [`cons] . . ]
+
+toList : DList(a) -- List(a)
+       := [ [`nil] dip $ ]
