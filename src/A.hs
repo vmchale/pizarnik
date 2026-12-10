@@ -44,7 +44,7 @@ instance Pretty B where
     pretty Dip = "dip"; pretty Dup = "dup"; pretty Un = "_"; pretty Qu = "quot"
     pretty Plus = "+"; pretty Minus = "-"; pretty Mul = "*"; pretty Div = "%"
     pretty Eq = "="; pretty Gt = ">"; pretty Lt = "<"; pretty Rem = "rem"
-    pretty Ap = "$"; pretty Cat = "strcat"; pretty Do = ","
+    pretty Ap = "$"; pretty Cat = "strcat"; pretty Do = "."
 
 data L = I !Integer | R !Double | Str !T.Text | S !Sn
 
