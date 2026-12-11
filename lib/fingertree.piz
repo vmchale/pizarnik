@@ -1,21 +1,21 @@
 @prelude/fn
+@lib/list
 
 type Node a = { a a `two ⊕ a a a `three };
 type Digit a = { a `one ⊕ a a `two ⊕ a a a `three ⊕ a a a a `four };
 
 type Finger a = { `empty ⊕ a `single ⊕ Digit(a) Finger(Node(a)) Digit(a) `finger };
 
-keep : 'A ['A -- 'C] -- 'C ['A -- 'C]
-     := [ dup [$] dip ]
+type ViewR a = { `nil ⊕ a Finger(a) `viewr };
 
 ap1 : [b a -- b] b a -- b [b a -- b]
-    := [ (123) keep ]
+    := [ (123) apply ]
 
 ap2 : [b a -- b] b a a -- b [b a -- b]
-    := [ [ap1] dip (12) keep ]
+    := [ [ap1] dip (12) apply ]
 
 ap3 : [b a -- b] b a a a -- b [b a -- b]
-    := [ [ap2] dip (12) keep ]
+    := [ [ap2] dip (12) apply ]
 
 foldDigit : [b a -- b] b Digit(a) -- b
           := [ { `one^ (123)
@@ -28,6 +28,61 @@ foldDigit : [b a -- b] b Digit(a) -- b
 foldFinger : [ b a -- b ] b Finger(a) -- b
            := [ { `empty^ nip
                 & `single^ (123) $
-                & `finger^ [[dup] dip2] dip2 (3456) [foldDigit] dip3 (234) [dup] dip3 (245) [[quot [(213) foldDigit] ,] dip2 foldFinger] dip2 (23) foldDigit
+                & `finger^ [[dup] dip2] dip2 (3456) [foldDigit] dip3 (234) [dup] dip3 (245) [[quot [(213) foldDigit] .] dip2 foldFinger] dip2 (23) foldDigit
                 }
               ]
+
+# finger^
+# Digit(a) Finger(Node(a)) Digit(a)
+# `one^
+# Digit(a) Finger(Node(a)) a
+# l        m               x
+# (12)
+# Digit(a) a Finger(Node(a))
+# l        x m
+# (non-empty)
+# viewR1
+# Digit(a) a Node(a) Finger(Node(a))
+# l        x y       m'
+
+# want
+# a Digit(a) Finger(Node(a)) Node(a)
+# x l        m'              y
+
+viewR1 : { a `single ⊕ Digit(a) Finger(Node(a)) Digit(a) `finger } -- a Finger(a)
+       := [ { `single^ `empty
+            & `finger^
+                { `one^ (12)
+                    { `empty^ (12) digit2Tree
+                    # & { `single^ `single & `finger^ `finger } viewR1 (12)(34) `finger
+                    & `single^ `single viewR1 (12)(34) `finger
+                    & `finger^ `finger viewR1 (12)(34) `finger
+                    }
+                & `two^ (243) `one `finger
+                & `three^ (2543) `two `finger
+                & `four^ (26543) `three `finger
+                }
+            }
+          ]
+
+digit2Tree : Digit(a) -- Finger(a)
+           := [ [[cons] `empty] dip foldDigit ]
+
+# viewR : Finger(a) -- ViewR(a)
+      # := [ { `empty^ `nil & viewR1 } ]
+
+cons : a Finger(a) -- Finger(a)
+     := [ { `empty^ `single
+          & `single^ [`one`empty] dip `one `finger
+          & `finger^ (123)
+              # { { `one^ (234) `two
+                # & `two^ (345) `three
+                # & `three^ (456) `four
+                # } (123)^ `finger
+              { `one^ (234) `two (123)^ `finger
+              & `two^ (345) `three (123)^ `finger
+              & `three^ (456) `four (123)^ `finger
+              & `four^ (567) [`two] dip3 (456) `three (12) cons (123) `finger
+              }
+          }
+        ]
