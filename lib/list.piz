@@ -30,3 +30,12 @@ map : [a -- b] List(a) -- List(b)
          & `cons^ (132) [dup [$] dip] dip map (12) `cons
          }
        ]
+
+zipWith : [a b -- c] List(a) List(b) -- List(c)
+        := [ { `nil^ drop drop `nil
+             & `cons^ (13)
+                { `nil^ drop drop drop `nil
+                & `cons^ (153) [dup [$] dip] dip2 zipWith (12) `cons
+                }
+             }
+           ]
