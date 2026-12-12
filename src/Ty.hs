@@ -387,7 +387,8 @@ nρ n@(Nm t _ l) σ = do
 -- "pin"/intersect
 ϙ :: Nt a -> Subst a -> T a -> T a -> UM a (T a, Subst a)
 ϙ _ s t@(TV _ n0) (TV _ n1) | n0==n1 = pure (t,s)
-ϙ _ s t@(Ρ _ ρ₀ σ₀) (Ρ _ ρ₁ σ₁) | ρ₀==ρ₁&&Nm.null σ₀&&Nm.null σ₁ = pure (t,s) -- TODO: not null probably ok?
+-- ϙ c s (Ρ l ρ₀ σ₀) (Ρ _ ρ₁ σ₁) | ρ₀==ρ₁ = do {(σ,s') <- ϙσ c s l σ₀ σ₁; let t=Ρ l ρ₀ σ in pure (t, iTV ρ₀ t s')}
+ϙ c s (Ρ l ρ₀ σ₀) (Ρ _ _ σ₁) = do {(σ,s') <- ϙσ c s l σ₀ σ₁; second ($s') <$> nρ ρ₀ σ}
 ϙ _ s t0@(TV _ n) t1 = (t1,) <$> ci n t1 t0 s
 ϙ _ s t0 t1@(TV _ n) = (t0,) <$> ci n t0 t1 s
 ϙ c s t₀ t₁ | Just (th@(TC _ n₀), a₀) <- tun t₀, Just (TC _ n₁, a₁) <- tun t₁, n₀==n₁ = do
