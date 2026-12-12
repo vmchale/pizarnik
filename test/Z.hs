@@ -17,6 +17,7 @@ main = defaultMain $
           , eEx ["prelude/bool.piz"] "True False or" "True"
           , eEx ["test/examples/mutual.piz"] "5 even" "False"
           , eEx ["lib/numbertheory.piz"] "15 10 gcd" "5"
+          , eEx ["lib/list.piz", "lib/fingertree.piz"] "2 `nil 1 `cons foliate 3 snoc cons enlist" "{{{`nil 2 `cons} 1 `cons} 3 `cons}"
           , eEx ["prelude/ord.piz"] "3 2 cmpInt 2 2 cmpInt" "`gt `eq"
           , eEx ["test/examples/ros.piz"] "`g complement `t complement" "`c `a"
           , eEx ["examples/parity.piz"] "`even `even add `odd `odd add" "`even `even"

@@ -66,17 +66,17 @@ ti c a as                 = let aa=ι c a as in (aa, A1 a aa)
 ι :: MC (TS a) a -> A (TS a) -> S a -> S a
 ι _ (B _ Dup) (a:as)       = a:a:as
 ι _ (B _ Un) (_:as)        = as
-ι c (B _ Plus) as          = i2 (+) as
-ι c (B _ Minus) as         = i2 (-) as
-ι c (B _ Mul) as           = i2 (*) as
-ι c (B _ Div) as           = i2 quot as
-ι c (B _ Rem) as           = i2 rem as
-ι c (B _ Eq) as            = ib (==) as
-ι c (B _ Gt) as            = ib (>) as
-ι c (B _ Lt) as            = ib (<) as
-ι c (B _ Cat) (a0:a1:as)   | L _ (Str s0) <- a0, L t (Str s1) <- a1 = L t (Str$s1<>s0):as
-ι c (B _ Do) (a0:a1:as)    = undefined
--- ι c (B _ Qu) (a:as)        = undefined
+ι _ (B _ Plus) as          = i2 (+) as
+ι _ (B _ Minus) as         = i2 (-) as
+ι _ (B _ Mul) as           = i2 (*) as
+ι _ (B _ Div) as           = i2 quot as
+ι _ (B _ Rem) as           = i2 rem as
+ι _ (B _ Eq) as            = ib (==) as
+ι _ (B _ Gt) as            = ib (>) as
+ι _ (B _ Lt) as            = ib (<) as
+ι _ (B _ Cat) (L _ (Str s0):L t (Str s1):as) = L t (Str$s1<>s0):as
+ι _ (B _ Do) (Q (TS rs _) a0:Q (TS l _) a1:as) = let t=TS l rs in Q t (SL t (aas a1++aas a0)):as
+ι _ (B (TS _ rs) Qu) (a:as) | QT _ ts <- last rs = Q ts (SL ts [a]):as
 ι c (B _ Ap) (Q _ a:as)    = r c (aas a) as
 ι c (B _ Dip) (Q _ f:a:as) = a:r c (aas f) as
 ι _ (L _ (S p)) a          = let n = gn p; (x,a_)=splitAt n a in gp p x++a_
