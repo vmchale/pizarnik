@@ -38,13 +38,11 @@ lm :: M b a -> F a
 lm (M _ ds) = f ds where f [] = IM.empty; f (d:dd) = b d (f dd)
 b (F _ (Nm _ (U i) _) _ as) = IM.insert i as; b TD{} = id
 
-i_ c a | [L t (I i)] <- ι c a [] = (i,t); s_ c a | [L t (Str s)] <- ι c a [] = (s,t)
-
 ta l=let nm=true l;t=TS [] [TT l nm] in C t (nm$>t)
 fa l=let nm=false l;t=TS [] [TT l nm] in C t (nm$>t)
 
-i2 c op (a0:a1:as) = let (i0,_)=i_ c a0;(i1,t)=i_ c a1 in L t (I$i1`op`i0):as
-ib c rel (a0:a1:as) = let (i0,_)=i_ c a0;(i1,TS _ rs)=i_ c a1 in bt (tL$head rs) (i1`rel`i0):as
+i2 op (L _ (I i0):L t (I i1):as) = L t (I$i1`op`i0):as
+ib rel (L _ (I i0):L (TS _ rs) (I i1):as) = bt (tL$head rs) (i1`rel`i0):as
     where bt l True  = ta l
           bt l False = fa l
 
@@ -68,27 +66,32 @@ ti c a as                 = let aa=ι c a as in (aa, A1 a aa)
 ι :: MC (TS a) a -> A (TS a) -> S a -> S a
 ι _ (B _ Dup) (a:as)       = a:a:as
 ι _ (B _ Un) (_:as)        = as
-ι c (B _ Plus) as          = i2 c (+) as
-ι c (B _ Minus) as         = i2 c (-) as
-ι c (B _ Mul) as           = i2 c (*) as
-ι c (B _ Div) as           = i2 c quot as
-ι c (B _ Rem) as           = i2 c rem as
-ι c (B _ Eq) as            = ib c (==) as
-ι c (B _ Gt) as            = ib c (>) as
-ι c (B _ Lt) as            = ib c (<) as
-ι c (B _ Cat) (a0:a1:as)   = let (s0,_)=s_ c a0; (s1,t)=s_ c a1 in L t (Str$s1<>s0):as
+ι c (B _ Plus) as          = i2 (+) as
+ι c (B _ Minus) as         = i2 (-) as
+ι c (B _ Mul) as           = i2 (*) as
+ι c (B _ Div) as           = i2 quot as
+ι c (B _ Rem) as           = i2 rem as
+ι c (B _ Eq) as            = ib (==) as
+ι c (B _ Gt) as            = ib (>) as
+ι c (B _ Lt) as            = ib (<) as
+ι c (B _ Cat) (a0:a1:as)   | L _ (Str s0) <- a0, L t (Str s1) <- a1 = L t (Str$s1<>s0):as
+ι c (B _ Do) (a0:a1:as)    = undefined
+-- ι c (B _ Qu) (a:as)        = undefined
 ι c (B _ Ap) (Q _ a:as)    = r c (aas a) as
 ι c (B _ Dip) (Q _ f:a:as) = a:r c (aas f) as
 ι _ (L _ (S p)) a          = let n = gn p; (x,a_)=splitAt n a in gp p x++a_
 ι _ a@L{} as               = a:as
 ι _ a@Q{} as               = a:as
 -- FIXME: type catenation? FIXME don't pinch off if there aren't enough...
-ι c a@(C (TS _ tr) tt) as  = let n=lA c tt; (x,a_)=splitAt n as; (ᴀ:_)=tr in if n==0 then a:as else let in Ca (TS [ᴀ] tr) (a:x):a_
+ι c a@C{} as               = cap c a as
 ι c (Pat _ (SL _ aa)) as   = ψ r c aa as -- FIXME: this pinches off stack variables...
 ι c (V _ n) as             = let a = lV c n in r c (aas a) as
 ι _ (Inv _ (C _ tt₀)) (Ca _ (C _ tt₁:cs):as) | tt₀==tt₁ = cs++as
 ι _ (Inv _ (C _ tt₀)) (C _ tt₁:as) | tt₀==tt₁ = as
 ι c a₀@Inv{} (a₁@Inv{}:as) = r c [a₀,a₁] as
+
+cap :: MC (TS a) a -> A (TS a) -> S a -> S a
+cap c a@(C (TS _ tr) tt) as = let n=lA c tt; (x,a_)=splitAt n as; (ᴀ:_)=tr in if n==0 then (a:as) else (Ca (TS [ᴀ] tr) (a:x):a_)
 
 lA (_,_,a) (Nm _ (U u) _) = im"arity not found" u a
 lV (c,_,_) n@(Nm _ (U u) _) = im ("variable " ++ show n ++ " not found.") u c
