@@ -13,6 +13,7 @@ main = defaultMain $ testGroup "REPL"
   [ gR ["examples/set.piz"] "rot"
   , gR ["examples/systemT.piz"] "s"
   , gR ["examples/ast.piz"] "ast"
+  , gR ["lib/numbertheory.piz"] "gcd"
   ]
   where
     gR src e = goldenVsString e ("i/o" </> e <.> "out") (testRepl src ("i/ex" </> e <.> "piz"))
