@@ -227,21 +227,21 @@ su c s t0 t1 | Just{} <- tun t0 = do {t0' <- lΒ (tβ c) t0; su c s t0' t1}
 su c s t0 t1 | Just{} <- tun t1 = do {t1' <- lΒ (tβ c) t1; su c s t0 t1'}
 su c s t0@(Ρ _ n σ0) t1@(Σ x σ1) | σ0 ⊂ σ1 = do
     (ς,s') <- sσ c s x σ0 σ1
-    (n',g) <- ρc n (σ0<>σ1<>ς) t1
+    (n',g) <- nρ n (σ0<>σ1<>ς)
     pure (n',g s')
                                  | otherwise = cf t0 t1
-su c s t@(Σ x σ0) (Ρ _ n σ1) = do
+su c s (Σ x σ0) (Ρ _ n σ1) = do
     (ς,s') <- sσ c s x σ0 σ1
-    (n',g) <- ρc n (σ0<>σ1<>ς) t
+    (n',g) <- nρ n (σ0<>σ1<>ς)
     pure (n',g s')
 su _ s t0@(TT _ tt) t1@(Ρ _ n σ) =
     case σ !? tt of
         Nothing -> do {(n',g) <- nρ n (Nm.insert tt [] σ); pure (n',g s)}
         Just [] -> pure (t1, s)
         Just _  -> sf t0 t1
-su c s (Ρ x n0 σ0) t1@(Ρ _ _ σ1) = do
+su c s (Ρ x n0 σ0) (Ρ _ _ σ1) = do
     (ς,s') <- sσ c s x σ0 σ1
-    (n',g) <- ρc n0 (σ0<>σ1<>ς) t1
+    (n',g) <- nρ n0 (σ0<>σ1<>ς)
     pure (n',g s')
 su _ s t0@(TT _ tt0) t1@(TT _ tt1) | tt0==tt1 = pure (t0, s)
                                    | otherwise = cf t0 t1
@@ -316,10 +316,6 @@ sv _ _ _ [] t1 = throwError$LE t1 []
 
 ctx'ize us c s = us c s `onM` (rwAr (ars c).peek s)
 
-ρc :: Nm a -> NmMap (TSeq a) -> T a -> UM a (T a, Subst a -> Subst a)
-ρc n σ te | occρ n σ = throwError $ O (TV (Nm.loc n) n) te
-          | otherwise = nρ n σ
-
 nρ n@(Nm t _ l) σ = do
     n' <- fr l t
     let t'=Ρ l n' σ
@@ -342,13 +338,13 @@ nρ n@(Nm t _ l) σ = do
 φ c s (Σ x σ₀) (Σ _ σ₁) = do
     (ς,s') <- φσ c s x σ₀ σ₁
     pure (Σ x (σ₀<>σ₁<>ς), s')
-φ c s t@(Σ _ as) (Ρ x n σ) = do
+φ c s (Σ _ as) (Ρ x n σ) = do
     (ς, s') <- φσ c s x σ as
-    (n',g) <- ρc n (σ<>as<>ς) t
+    (n',g) <- nρ n (σ<>as<>ς)
     pure (n', g s')
-φ c s (Ρ x n σ) t@(Σ _ as) = do
+φ c s (Ρ x n σ) (Σ _ as) = do
     (ς, s') <- φσ c s x σ as
-    (n',g) <- ρc n (σ<>as<>ς) t
+    (n',g) <- nρ n (σ<>as<>ς)
     pure (n', g s')
 φ _ s t0@(TT _ tt) t1@(Ρ _ n σ) =
     case σ !? tt of
@@ -369,9 +365,9 @@ nρ n@(Nm t _ l) σ = do
     pure (roll th a',s')
 φ c s t0 t1 | Just{} <- tun t0 = do {t0' <- lΒ (tβ c) t0; φ c s t0' t1}
 φ c s t0 t1 | Just{} <- tun t1 = do {t1' <- lΒ (tβ c) t1; φ c s t0 t1'}
-φ c s (Ρ x n σ0) t@(Ρ _ _ σ1) = do
+φ c s (Ρ x n σ0) (Ρ _ _ σ1) = do
     (ς, s') <- φσ c s x σ0 σ1
-    (n',g) <- ρc n (σ0<>σ1<>ς) t
+    (n',g) <- nρ n (σ0<>σ1<>ς)
     pure (n', g s')
 φ c s (UU x ts) t1 = do {t0 <- uU (tβ c) x ts; φ c s t0 t1}
 φ c s t0 (UU x ts) = do {t1 <- uU (tβ c) x ts; φ c s t0 t1}
