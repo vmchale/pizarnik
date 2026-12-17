@@ -1,41 +1,43 @@
 @prelude/fn
 
-type List a = { `nil ⊕ List(a) a `cons };
+type List a = { `nil ⊕ a List(a) `cons };
 
-type NE a = { List(a) a `cons };
+type NE a = { a List(a) `cons };
 
 foldl : 'B [ 'B a -- 'B ] List(a) -- 'B
       := [ { `nil⁻¹ drop
-           & `cons⁻¹ [dup] dip2 (142) [$] dip2 foldl
+           & `cons⁻¹ [dup] dip2 (24) [$] dip2 foldl
            }
          ]
 
 head : NE(a) -- a
-     := [ { `cons⁻¹ nip } ]
+     := [ { `cons⁻¹ _ } ]
 
 tail : NE(a) -- List(a)
-    := [ { `cons⁻¹ _ } ]
+    := [ { `cons⁻¹ nip } ]
 
 concat : List(a) List(a) -- List(a)
       := [ { `nil^
-           & `cons^ (132) concat swap `cons
+           & `cons^ (12) [concat] dip (12) `cons
            }
          ]
 
 replicate : a Int -- List(a)
-          := [ dup 0 = { True^ drop2 `nil & False^ 1 - [dup] dip replicate swap `cons } ]
+          := [ dup 0 = { True^ drop2 `nil & False^ 1 - [dup] dip replicate `cons } ]
+
+# swons : a List(a) `cons
 
 map : [a -- b] List(a) -- List(b)
-    := [ { `nil^ drop `nil
-         & `cons^ (132) [apply] dip map (12) `cons
+    := [ { `nil^ _ `nil
+         & `cons^ (23) [apply] dip map `cons
          }
        ]
 
 zipWith : [a b -- c] List(a) List(b) -- List(c)
         := [ { `nil^ drop drop `nil
-             & `cons^ (13)
+             & `cons^
                 { `nil^ drop drop drop `nil
-                & `cons^ (153) [apply] dip2 zipWith (12) `cons
+                & `cons^ (234)(345) [apply] dip2 zipWith `cons
                 }
              }
            ]

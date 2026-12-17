@@ -1,4 +1,5 @@
+@prelude/fn
 @lib/list
 
 free : List(a) --
-     := [ { `nil⁻¹ & `cons⁻¹ _ free } ]
+     := [ { `nil⁻¹ & `cons⁻¹ nip free } ]

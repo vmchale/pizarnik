@@ -4,10 +4,10 @@
 type DList a = [List(a) -- List(a)];
 
 singleton : a -- DList(a)
-          := [ quot [`cons] . ]
+          := [ quot [(12) `cons] . ]
 
 cons : DList(a) a -- DList(a)
-     := [ quot [`cons] . . ]
+     := [ quot [(12) `cons] . . ]
 
 toList : DList(a) -- List(a)
        := [ [`nil] dip $ ]

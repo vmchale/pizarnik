@@ -2,4 +2,4 @@
 @lib/list
 
 unsafeHead : List(a) -- a
-           := [ { `cons⁻¹ nip } ]
+           := [ { `cons⁻¹ _ } ]

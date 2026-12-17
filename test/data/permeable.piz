@@ -4,7 +4,7 @@
 type Unit = {`unit};
 
 x : -- NE(Unit)
-  := [ `nil `unit `cons ]
+  := [ `unit `nil `cons ]
 
 z : -- Unit
   := [ `unit [nip] x foldl ]
