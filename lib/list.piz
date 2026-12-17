@@ -34,7 +34,7 @@ zipWith : [a b -- c] List(a) List(b) -- List(c)
         := [ { `nil^ drop drop `nil
              & `cons^
                 { `nil^ drop drop drop `nil
-                & `cons^ (234)(345) [apply] dip2 zipWith `cons
+                & `cons^ (24)(35) [apply] dip2 zipWith `cons
                 }
              }
            ]
