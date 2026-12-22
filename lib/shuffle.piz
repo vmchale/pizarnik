@@ -36,6 +36,8 @@ dup3 : a b c -- a b c a b c
 sip : 'A x ['A x -- 'B] -- 'B x
     := [ [dup] dip swap [$] dip ]
 
+# sip is kinda reader monad?
+
 sip2 : 'A x y ['A x y -- 'B] -- 'B x y
      := [ [dup2] dip rotr [$] dip2 ]
 
@@ -44,6 +46,9 @@ both : [a -- b] a a -- b b
 
 keep : 'A ['A a -- 'B b] a -- 'B a b
      := [ dup [swap $] dip swap ]
+
+fix : [a -- a] -- a
+    := [ dup [fix] dip $ ]
 
 curry : ['B a -- 'C] a -- 'A ['B -- 'C]
       := [ quot (12) . ]
