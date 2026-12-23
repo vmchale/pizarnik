@@ -3,8 +3,6 @@
 Pizarnik is a stack-based, concatenative language with extensible cases and
 evocative syntax for pattern-matching.
 
-<!-- % https://homepages.inf.ed.ac.uk/wadler/papers/dual-revolutions/dual-revolutions.pdf gets it backwards? "from A & B one may extract A or B but not both... our take is "one path is taken"... resources not so much -->
-
 # First-Class Pattern-Match Arms
 
 Extensible cases are atoms, and typeable.
@@ -109,8 +107,7 @@ map1 : [a -- b] Both(a,c) -- Both(b,c)
 
 The expression problem, properly posed, is one of polarity: sum types are disjunctive
 and thus require disjunctive products to handle them (i.e. not the multiplicative conjunctions already provided by tuples).
-We do not extend types; rather, extensible cases allow us to extend functions contravariantly.
-<!-- not hierarchies of metaphysical genera. -->
+We do not extend types (juggling metaphysical genera from which properties follow); rather, extensible cases allow us to extend functions contravariantly.
 
 # Justification
 
